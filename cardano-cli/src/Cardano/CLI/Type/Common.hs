@@ -3,7 +3,6 @@
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE GeneralisedNewtypeDeriving #-}
-{-# LANGUAGE NamedFieldPuns #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE StandaloneDeriving #-}
 
@@ -54,8 +53,6 @@ module Cardano.CLI.Type.Common
   , OpCertNodeStateCounter (..)
   , OpCertOnDiskCounter (..)
   , OpCertStartingKesPeriod (..)
-  , PoolParams (..)
-  , mkPoolStates
   , ParserFileDirection (..)
   , PrivKeyFile (..)
   , ProposalBinary
@@ -114,14 +111,9 @@ import Cardano.Api hiding (Script)
 import Cardano.Api.Experimental.Certificate (DRepMetadata, StakePoolMetadata)
 import Cardano.Api.Ledger qualified as L
 
-import Cardano.Ledger.Api.State.Query qualified as L
 import Cardano.Ledger.Plutus.Language qualified as L
-import Cardano.Ledger.State qualified as L
 
-import Data.Aeson (object, pairs, (.=))
 import Data.Aeson qualified as Aeson
-import Data.Map.Strict (Map)
-import Data.Map.Strict qualified as Map
 import Data.String (IsString)
 import Data.Text qualified as Text
 import Data.Word (Word64)
