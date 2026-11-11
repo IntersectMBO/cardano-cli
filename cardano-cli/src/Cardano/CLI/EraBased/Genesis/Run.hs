@@ -1373,5 +1373,5 @@ writeOutput
   -> CIO e ()
 writeOutput mOutput t =
   case mOutput of
-    Just fp -> liftIO $ Text.writeFile (unFile fp) t
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeTextFile fp t
     Nothing -> liftIO $ Text.putStr t

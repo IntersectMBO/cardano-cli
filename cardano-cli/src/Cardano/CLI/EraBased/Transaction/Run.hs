@@ -78,7 +78,6 @@ import Cardano.CLI.Type.Output (renderScriptCostsWithScriptHashesMap)
 import Cardano.Ledger.Api (allInputsTxBodyF, bodyTxL)
 import Cardano.Ledger.Dijkstra.Scripts qualified as L
 import Cardano.Ledger.Hashes (DataHash)
-import Cardano.Prelude (putLByteString)
 
 import RIO hiding (toList)
 
@@ -381,7 +380,7 @@ runTransactionBuildCmd
               executionUnitPrices
               scriptHashes
               scriptExecUnitsMap
-        liftIO $ LBS.writeFile (unFile fp) $ encodePretty scriptCostOutput
+        fromEitherIOCli @(FileError ()) . writeLazyByteStringFile fp $ encodePretty scriptCostOutput
       OutputTxBodyOnly fpath -> do
         let noWitTx = ShelleyTx (convert eon) $ obtainCommonConstraints (Exp.useEra @era) tx
         fromEitherCli $ validateCanonicalSubTransactions isCborOutCanonical eon noWitTx
@@ -1562,12 +1561,8 @@ runTransactionCalculatePlutusScriptCostCmd
             executionUnitPrices
             scriptHashes
             scriptExecUnitsMap
-      liftIO
-        $ ( case outputFile of
-              Just file -> LBS.writeFile (unFile file)
-              Nothing -> putLByteString
-          )
-        $ encodePretty scriptCostOutput
+      firstExceptT TxCmdWriteFileError . newExceptT $
+        writeLazyByteStringOutput outputFile (encodePretty scriptCostOutput)
 
 buildTransactionContext
   :: Exp.Era era
