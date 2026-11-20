@@ -15,6 +15,7 @@ module Cardano.CLI.EraBased.Transaction.Run
   ( runTransactionCmds
   , runTransactionBuildCmd
   , runTxBuild -- For testing purposes
+  , constructTxBodyContent
   , runTransactionBuildRawCmd
   , runTransactionSignCmd
   , runTransactionSubmitCmd
@@ -125,7 +126,8 @@ runTransactionCmds = \case
 --
 
 runTransactionBuildCmd
-  :: Exp.IsEra era
+  :: forall era e
+   . Exp.IsEra era
   => Cmd.TransactionBuildCmdArgs era
   -> CIO e ()
 runTransactionBuildCmd
@@ -159,7 +161,13 @@ runTransactionBuildCmd
     , mTreasuryDonation
     , isCborOutCanonical
     , buildOutputOptions
+    , subTransactionFiles
     } = do
+    signedSubTxs <- readSignedSubTransactions subTransactionFiles
+    let subTxInputs = concatMap Exp.getSubTxInputs signedSubTxs
+        subTxCertificates = case currentEra of
+          Exp.ConwayEra -> []
+          Exp.DijkstraEra -> concatMap Exp.getSubTxCertificates signedSubTxs
     guardRequirements <- case guardArguments of
       ConwayRequiredSignerArguments signers -> ConwayRequiredSigners <$> readConwayRequiredSigners signers
       DijkstraGuardArguments guards -> DijkstraGuards <$> readDijkstraGuards guards
@@ -266,7 +274,8 @@ runTransactionBuildCmd
             )
 
     let inputsThatRequireWitnessing = [input | (input, _) <- txins]
-        allTxInputs = inputsThatRequireWitnessing ++ allReferenceInputs ++ filteredTxinsc
+        allTxInputs = inputsThatRequireWitnessing ++ allReferenceInputs ++ filteredTxinsc ++ subTxInputs
+        certsToQuery = (fst <$> certsAndMaybeScriptWits) ++ subTxCertificates
 
     -- Acquire once so address registration, balancing, the treasury value, and
     -- script-cost output use the same ledger state. Include certificates when querying deposits.
@@ -294,9 +303,8 @@ runTransactionBuildCmd
                 lift (queryStakeAddresses eon allAddrHashes networkId)
                   & onLeft (left . TxCmdQueryConvenienceError . QceUnsupportedNtcVersion)
                   & onLeft (left . TxCmdQueryConvenienceError . QueryEraMismatch)
-              let certsToQuery = obtainCommonConstraints currentEra (map fst certsAndMaybeScriptWits)
               balancingState <-
-                lift (queryStateForBalancedTx era' allTxInputs certsToQuery)
+                lift (queryStateForBalancedTx era' allTxInputs (obtainCommonConstraints currentEra certsToQuery))
                   & onLeft (left . TxCmdQueryConvenienceError)
               pure (balances, balancingState)
           )
@@ -320,6 +328,7 @@ runTransactionBuildCmd
     (balancedTxBody@(Exp.UnsignedTx tx), txBodyContent) <-
       fromExceptTCli $
         runTxBuild
+          signedSubTxs
           allTxInputs
           txEraUtxo
           protocolParameters
@@ -1026,7 +1035,8 @@ runTxBuild
   :: forall era
    . Exp.IsEra era
   => HasCallStack
-  => [TxIn]
+  => [Exp.SignedSubTx]
+  -> [TxIn]
   -- ^ All spending, reference, and collateral inputs included in the query.
   -> UTxO era
   -- ^ UTxO of the inputs above, queried by the caller together with the state below
@@ -1079,6 +1089,7 @@ runTxBuild
   -- ^ Supplemental datums
   -> ExceptT TxCmdError IO (Exp.UnsignedTx (Exp.LedgerEra era), Exp.TxBodyContent (Exp.LedgerEra era))
 runTxBuild
+  signedSubTxs
   allTxInputs
   txEraUtxo
   pparams
@@ -1118,7 +1129,7 @@ runTxBuild
       txBodyContent <-
         hoistEither $
           constructTxBodyContent
-            []
+            signedSubTxs
             mScriptValidity
             (Just $ fromShelleyLedgerPParamsShim Exp.useEra $ unLedgerProtocolParameters pparams)
             inputsAndMaybeScriptWits
