@@ -351,10 +351,14 @@ hprop_top_level_guard_build_estimate = watchdogProp . propertyOnce $ H.moduleWor
   stepPrice <- H.evalMaybe $ L.boundRational 3
   let params =
         (L.PParams L.emptyPParamsIdentity :: L.PParams (Exp.LedgerEra Exp.DijkstraEra))
-          & L.ppMaxTxSizeL .~ 16384
-          & L.ppTxFeePerByteL .~ L.CoinPerByte (L.CompactCoin 44)
-          & L.ppTxFeeFixedL .~ 155381
-          & L.ppPricesL .~ L.Prices memoryPrice stepPrice
+          & L.ppMaxTxSizeL
+            .~ 16384
+          & L.ppTxFeePerByteL
+            .~ L.CoinPerByte (L.CompactCoin 44)
+          & L.ppTxFeeFixedL
+            .~ 155381
+          & L.ppPricesL
+            .~ L.Prices memoryPrice stepPrice
       guardArgs budget =
         [ "--guard-script-file"
         , plutusScriptFile 4
@@ -362,6 +366,10 @@ hprop_top_level_guard_build_estimate = watchdogProp . propertyOnce $ H.moduleWor
         , "42"
         , "--guard-execution-units"
         , budget
+        , "--tx-in-collateral"
+        , txIn
+        , "--tx-total-collateral"
+        , "1000000"
         ]
   H.evalIO $ Aeson.encodeFile paramsFile params
   forM_
@@ -426,10 +434,14 @@ hprop_top_level_native_reference_guard_witness_override = watchdogProp . propert
       credential = L.ScriptHashObj $ Exp.hashSimpleScript $ Exp.SimpleScript native
       params =
         (L.PParams L.emptyPParamsIdentity :: L.PParams (Exp.LedgerEra Exp.DijkstraEra))
-          & L.ppProtocolVersionL .~ L.ProtVer (L.eraProtVerLow @(Exp.LedgerEra Exp.DijkstraEra)) 0
-          & L.ppMaxTxSizeL .~ 16384
-          & L.ppTxFeePerByteL .~ L.CoinPerByte (L.CompactCoin 44)
-          & L.ppTxFeeFixedL .~ 155381
+          & L.ppProtocolVersionL
+            .~ L.ProtVer (L.eraProtVerLow @(Exp.LedgerEra Exp.DijkstraEra)) 0
+          & L.ppMaxTxSizeL
+            .~ 16384
+          & L.ppTxFeePerByteL
+            .~ L.CoinPerByte (L.CompactCoin 44)
+          & L.ppTxFeeFixedL
+            .~ 155381
       funding = L.mkBasicTxOut (toShelleyAddr address) (L.MaryValue (L.Coin 100000000) mempty)
       referenceOutput = funding & L.referenceScriptTxOutL .~ L.SJust (L.fromNativeScript native)
       utxo =
