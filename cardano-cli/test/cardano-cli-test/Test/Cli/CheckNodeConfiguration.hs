@@ -12,7 +12,7 @@ import Data.Aeson.Encode.Pretty qualified as Aeson
 import Data.Aeson.Key qualified as Aeson
 import Data.Aeson.KeyMap qualified as Aeson
 import Data.ByteString.Lazy qualified as LBS
-import Data.List (isInfixOf)
+import Data.List (isInfixOf, isPrefixOf, tails)
 import Data.Text qualified as Text
 import Data.Yaml qualified as Yaml
 import GHC.IO.Exception (ExitCode (..))
@@ -37,6 +37,14 @@ alonzoGenesisHash = "2418fe881f57d2f5851a018214634aa6d1b7f10f130c3bdf8c13210c0ed
 -- | The hash of @genesis.dijkstra.spec.json@.
 dijkstraGenesisHash :: Text.Text
 dijkstraGenesisHash = "448c52809fdd686b4085adb78668b3708ba5b83846933f7f8f38ac1aa12ebcf6"
+
+-- | Contents that are not JSON.
+notJson :: String
+notJson = "not JSON"
+
+-- | The hash of 'notJson'.
+notJsonHash :: Text.Text
+notJsonHash = "52d3b71ff5860166205f83ea4748e269e4cb01bdf0cb1a66d6eaabae1d6ea781"
 
 -- Execute this test with:
 -- @cabal test cardano-cli-test --test-options '-p "/check node configuration success/"'@
@@ -119,6 +127,33 @@ hprop_check_node_configuration_missing_hash =
 
       stderr <- checkNodeConfigurationFails finalInputConfig
       H.assertWith stderr (Text.unpack hashKey `isInfixOf`)
+
+-- Execute this test with:
+-- @cabal test cardano-cli-test --test-options '-p "/check node configuration unreadable genesis/"'@
+hprop_check_node_configuration_unreadable_genesis :: Property
+hprop_check_node_configuration_unreadable_genesis =
+  watchdogProp . propertyOnce $
+    forM_ ["Byron", "Alonzo"] $ \era -> do
+      let genesisFile = "genesis." <> Text.unpack (Text.toLower era) <> ".spec.json"
+
+      -- A genesis file that does not exist gets the system's message, which
+      -- does not name the file a second time
+      H.moduleWorkspace "tmp" $ \tempDir -> do
+        finalInputConfig <-
+          writeChangedNodeConfig tempDir (inputDir </> "node-config.json") $
+            Aeson.insert (Aeson.fromText (era <> "GenesisFile")) "missing.json"
+        stderr <- checkNodeConfigurationFails finalInputConfig
+        assertGenesisErrorInWords stderr ["missing.json", "does not exist"]
+        H.assertWith stderr ((== 1) . length . filter ("missing.json" `isPrefixOf`) . tails)
+
+      -- A genesis file that is not JSON, with its hash, gets the decoder's message
+      H.moduleWorkspace "tmp" $ \tempDir -> do
+        finalInputConfig <-
+          writeChangedNodeConfig tempDir (inputDir </> "node-config.json") $
+            Aeson.insert (Aeson.fromText (era <> "GenesisHash")) (Aeson.String notJsonHash)
+        H.writeFile (tempDir </> genesisFile) notJson
+        stderr <- checkNodeConfigurationFails finalInputConfig
+        assertGenesisErrorInWords stderr [genesisFile, "could not decode the file: "]
 
 -- Execute this test with:
 -- @cabal test cardano-cli-test --test-options '-p "/check node configuration dijkstra/"'@
@@ -214,6 +249,21 @@ checkNodeConfigurationFails nodeConfigFile = do
         ]
   H.assertWith exitCode (ExitSuccess /=)
   pure stderr
+
+-- | Check that a genesis error has each of the given texts, and names none of
+-- the Haskell error constructors.
+assertGenesisErrorInWords
+  :: (HasCallStack, MonadTest m)
+  => String
+  -- ^ The error
+  -> [String]
+  -- ^ The texts it must have
+  -> m ()
+assertGenesisErrorInWords stderr expected = do
+  forM_ expected $ \text ->
+    H.assertWith stderr (text `isInfixOf`)
+  forM_ ["GenesisFileReadError", "GenesisDecodeError", "ConfigurationGenesisDataError"] $ \constructor ->
+    H.assertWith stderr (not . (constructor `isInfixOf`))
 
 -- | The JSON key of the genesis hash for the given era.
 eraToGenesisHashKey :: AnyCardanoEra -> Text.Text
