@@ -38,14 +38,6 @@ alonzoGenesisHash = "2418fe881f57d2f5851a018214634aa6d1b7f10f130c3bdf8c13210c0ed
 dijkstraGenesisHash :: Text.Text
 dijkstraGenesisHash = "448c52809fdd686b4085adb78668b3708ba5b83846933f7f8f38ac1aa12ebcf6"
 
--- | Contents that are not JSON.
-notJson :: String
-notJson = "not JSON"
-
--- | The hash of 'notJson'.
-notJsonHash :: Text.Text
-notJsonHash = "52d3b71ff5860166205f83ea4748e269e4cb01bdf0cb1a66d6eaabae1d6ea781"
-
 -- Execute this test with:
 -- @cabal test cardano-cli-test --test-options '-p "/check node configuration success/"'@
 hprop_check_node_configuration_success :: Property
@@ -150,8 +142,10 @@ hprop_check_node_configuration_unreadable_genesis =
       H.moduleWorkspace "tmp" $ \tempDir -> do
         finalInputConfig <-
           writeChangedNodeConfig tempDir (inputDir </> "node-config.json") $
-            Aeson.insert (Aeson.fromText (era <> "GenesisHash")) (Aeson.String notJsonHash)
-        H.writeFile (tempDir </> genesisFile) notJson
+            Aeson.insert
+              (Aeson.fromText (era <> "GenesisHash"))
+              "52d3b71ff5860166205f83ea4748e269e4cb01bdf0cb1a66d6eaabae1d6ea781"
+        H.writeFile (tempDir </> genesisFile) "not JSON"
         stderr <- checkNodeConfigurationFails finalInputConfig
         assertGenesisErrorInWords stderr [genesisFile, "could not decode the file: "]
 
