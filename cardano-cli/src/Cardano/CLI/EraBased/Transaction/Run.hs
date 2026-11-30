@@ -1200,7 +1200,7 @@ runTxBuild
         $ left
         $ LostScriptWitnesses scriptWitnessesBeforeBalance scriptWitnessesAfterBalance
 
-      liftIO . putStrLn . docToString $
+      liftIO . IO.hPutStrLn IO.stderr . docToString $
         "Estimated transaction fee:" <+> pretty (Exp.getUnsignedTxFee unsignedTx)
 
       return r

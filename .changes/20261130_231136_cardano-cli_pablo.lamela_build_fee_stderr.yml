@@ -1,0 +1,5 @@
+description: The estimated fee from `transaction build` is printed to standard error instead of standard output, so that an output file given as `-` is the only thing on standard output; read the fee from standard error.
+kind:
+- breaking
+pr: 1514
+project: cardano-cli
