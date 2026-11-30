@@ -1,0 +1,6 @@
+description: Signing keys from `node key-gen-KES`, `node key-gen-VRF` and `node key-gen-BLS` can be written into the output file itself, instead of replacing the file, by giving it with `--signing-key-file-in-place` instead of `--signing-key-file` (in library code, wrap the `skeyFile` field of `NodeKeyGenKESCmdArgs`, `NodeKeyGenVRFCmdArgs` and `NodeKeyGenBLSCmdArgs` in `SigningKeyToFile`).
+kind:
+- breaking
+- feature
+pr: 1516
+project: cardano-cli

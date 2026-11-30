@@ -588,6 +588,22 @@ pSigningKeyFileOut :: Parser (File (SigningKey keyrole) Out)
 pSigningKeyFileOut =
   File <$> parseFilePath "signing-key-file" "Output filepath of the signing key."
 
+pSigningKeyOutput :: Parser SigningKeyOutput
+pSigningKeyOutput =
+  asum
+    [ SigningKeyToFile <$> pSigningKeyFileOut
+    , SigningKeyToFileInPlace . File
+        <$> parseFilePath
+          "signing-key-file-in-place"
+          ( mconcat
+              [ "Output filepath of the signing key, written directly into the given FILEPATH, "
+              , "instead of being written to a temporary file and then moved over it. An existing "
+              , "file keeps its owner, permissions and hard links, but a failed write can leave it "
+              , "incomplete."
+              ]
+          )
+    ]
+
 pOperatorCertIssueCounterFile :: Parser (File OpCertCounter direction)
 pOperatorCertIssueCounterFile =
   fmap File $

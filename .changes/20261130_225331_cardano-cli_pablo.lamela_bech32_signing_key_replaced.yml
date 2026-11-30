@@ -1,0 +1,5 @@
+description: Signing keys in bech32 from `node key-gen-KES` and `node key-gen-VRF` given with `--signing-key-file` replace the file with a new one readable only by its owner, like those in text envelope format, instead of being written into the existing file.
+kind:
+- bugfix
+pr: 1516
+project: cardano-cli

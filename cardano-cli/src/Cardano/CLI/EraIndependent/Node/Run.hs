@@ -28,6 +28,7 @@ import Cardano.CLI.EraIndependent.Node.Command qualified as Cmd
 import Cardano.CLI.Type.Common
 import Cardano.CLI.Type.Key
 
+import Data.ByteString.Lazy qualified as LBS
 import Data.Function ((&))
 import Data.String (fromString)
 import Data.Word (Word64)
@@ -133,13 +134,13 @@ runNodeKeyGenKesCmd
             . Vary.on
               ( \FormatBech32 ->
                   fromEitherIOCli @(FileError ())
-                    . writeTextFile skeyFile
+                    . writeSigningKeyText skeyFile
                     $ serialiseToBech32 skey
               )
             . Vary.on
               ( \FormatTextEnvelope ->
                   fromEitherIOCli @(FileError ())
-                    . writeLazyByteStringFileWithOwnerPermissions skeyFile
+                    . writeSigningKeyLazyByteString skeyFile
                     $ textEnvelopeToJSON (Just skeyDesc) skey
               )
             $ Vary.exhaustiveCase
@@ -187,13 +188,13 @@ runNodeKeyGenVrfCmd
             . Vary.on
               ( \FormatBech32 ->
                   fromEitherIOCli @(FileError ())
-                    . writeTextFile skeyFile
+                    . writeSigningKeyText skeyFile
                     $ serialiseToBech32 skey
               )
             . Vary.on
               ( \FormatTextEnvelope ->
                   fromEitherIOCli @(FileError ())
-                    . writeLazyByteStringFileWithOwnerPermissions skeyFile
+                    . writeSigningKeyLazyByteString skeyFile
                     $ textEnvelopeToJSON (Just skeyDesc) skey
               )
             $ Vary.exhaustiveCase
@@ -238,7 +239,7 @@ runNodeKeyGenBLSCmd
             . Vary.on
               ( \FormatBech32 -> do
                   fromEitherIOCli @(FileError ())
-                    . writeTextFileWithOwnerPermissions skeyFile
+                    . writeSigningKeyText skeyFile
                     $ serialiseToBech32 skey
                   fromEitherIOCli @(FileError ())
                     . writeTextFile vkeyFile
@@ -247,7 +248,7 @@ runNodeKeyGenBLSCmd
             . Vary.on
               ( \FormatTextEnvelope -> do
                   fromEitherIOCli @(FileError ())
-                    . writeLazyByteStringFileWithOwnerPermissions skeyFile
+                    . writeSigningKeyLazyByteString skeyFile
                     $ textEnvelopeToJSON Nothing skey
                   fromEitherIOCli @(FileError ())
                     . writeLazyByteStringFile vkeyFile
@@ -401,3 +402,20 @@ readColdVerificationKeyOrFile coldVerKeyOrFile =
             (AnyStakePoolNormalVerificationKey . castVerificationKey)
         ]
         fp
+
+-- | Write a signing key given with @--signing-key-file@ with owner-only
+-- permissions and atomic replacement, see
+-- 'writeLazyByteStringFileWithOwnerPermissions', or one given with
+-- @--signing-key-file-in-place@ into the file itself, see
+-- 'writeLazyByteStringFile'.
+writeSigningKeyLazyByteString
+  :: SigningKeyOutput -> LBS.ByteString -> IO (Either (FileError ()) ())
+writeSigningKeyLazyByteString = \case
+  SigningKeyToFile file -> writeLazyByteStringFileWithOwnerPermissions file
+  SigningKeyToFileInPlace file -> writeLazyByteStringFile file
+
+-- | Like 'writeSigningKeyLazyByteString', for a signing key as text.
+writeSigningKeyText :: SigningKeyOutput -> Text -> IO (Either (FileError ()) ())
+writeSigningKeyText = \case
+  SigningKeyToFile file -> writeTextFileWithOwnerPermissions file
+  SigningKeyToFileInPlace file -> writeTextFile file

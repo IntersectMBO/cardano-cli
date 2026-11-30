@@ -215,7 +215,9 @@ Usage: cardano-cli node key-gen-KES
                                       | --key-output-format STRING
                                       ]
                                       --verification-key-file FILEPATH
-                                      --signing-key-file FILEPATH
+                                      ( --signing-key-file FILEPATH
+                                      | --signing-key-file-in-place FILEPATH
+                                      )
                                       
 
   Create a key pair for a node KES operational key
@@ -226,7 +228,9 @@ Usage: cardano-cli node key-gen-VRF
                                       | --key-output-format STRING
                                       ]
                                       --verification-key-file FILEPATH
-                                      --signing-key-file FILEPATH
+                                      ( --signing-key-file FILEPATH
+                                      | --signing-key-file-in-place FILEPATH
+                                      )
                                       
 
   Create a key pair for a node VRF operational key
@@ -1828,7 +1832,9 @@ Usage: cardano-cli conway node key-gen-KES
                                              | --key-output-format STRING
                                              ]
                                              --verification-key-file FILEPATH
-                                             --signing-key-file FILEPATH
+                                             ( --signing-key-file FILEPATH
+                                             | --signing-key-file-in-place FILEPATH
+                                             )
                                              
 
   Create a key pair for a node KES operational key
@@ -1839,7 +1845,9 @@ Usage: cardano-cli conway node key-gen-VRF
                                              | --key-output-format STRING
                                              ]
                                              --verification-key-file FILEPATH
-                                             --signing-key-file FILEPATH
+                                             ( --signing-key-file FILEPATH
+                                             | --signing-key-file-in-place FILEPATH
+                                             )
                                              
 
   Create a key pair for a node VRF operational key
@@ -4306,7 +4314,9 @@ Usage: cardano-cli dijkstra node key-gen-KES
                                                | --key-output-format STRING
                                                ]
                                                --verification-key-file FILEPATH
-                                               --signing-key-file FILEPATH
+                                               ( --signing-key-file FILEPATH
+                                               | --signing-key-file-in-place FILEPATH
+                                               )
                                                
 
   Create a key pair for a node KES operational key
@@ -4317,7 +4327,9 @@ Usage: cardano-cli dijkstra node key-gen-VRF
                                                | --key-output-format STRING
                                                ]
                                                --verification-key-file FILEPATH
-                                               --signing-key-file FILEPATH
+                                               ( --signing-key-file FILEPATH
+                                               | --signing-key-file-in-place FILEPATH
+                                               )
                                                
 
   Create a key pair for a node VRF operational key
@@ -4328,7 +4340,9 @@ Usage: cardano-cli dijkstra node key-gen-BLS
                                                | --key-output-format STRING
                                                ]
                                                --verification-key-file FILEPATH
-                                               --signing-key-file FILEPATH
+                                               ( --signing-key-file FILEPATH
+                                               | --signing-key-file-in-place FILEPATH
+                                               )
                                                
 
   Create a key pair for a node BLS operational key
@@ -7085,7 +7099,9 @@ Usage: cardano-cli latest node key-gen-KES
                                              | --key-output-format STRING
                                              ]
                                              --verification-key-file FILEPATH
-                                             --signing-key-file FILEPATH
+                                             ( --signing-key-file FILEPATH
+                                             | --signing-key-file-in-place FILEPATH
+                                             )
                                              
 
   Create a key pair for a node KES operational key
@@ -7096,7 +7112,9 @@ Usage: cardano-cli latest node key-gen-VRF
                                              | --key-output-format STRING
                                              ]
                                              --verification-key-file FILEPATH
-                                             --signing-key-file FILEPATH
+                                             ( --signing-key-file FILEPATH
+                                             | --signing-key-file-in-place FILEPATH
+                                             )
                                              
 
   Create a key pair for a node VRF operational key
