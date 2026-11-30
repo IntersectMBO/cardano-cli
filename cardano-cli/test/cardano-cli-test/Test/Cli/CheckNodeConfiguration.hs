@@ -12,7 +12,7 @@ import Data.Aeson.Encode.Pretty qualified as Aeson
 import Data.Aeson.Key qualified as Aeson
 import Data.Aeson.KeyMap qualified as Aeson
 import Data.ByteString.Lazy qualified as LBS
-import Data.List (isInfixOf, isPrefixOf, tails)
+import Data.List (isInfixOf, isPrefixOf, stripPrefix, tails)
 import Data.Text qualified as Text
 import Data.Yaml qualified as Yaml
 import GHC.IO.Exception (ExitCode (..))
@@ -148,6 +148,12 @@ hprop_check_node_configuration_unreadable_genesis =
         H.writeFile (tempDir </> genesisFile) "not JSON"
         stderr <- checkNodeConfigurationFails finalInputConfig
         assertGenesisErrorInWords stderr [genesisFile, "could not decode the file: "]
+        -- The decoder's message follows on the same line, whatever it says
+        let decoderMessages =
+              [ takeWhile (/= '\n') message
+              | Just message <- map (stripPrefix "could not decode the file: ") (tails stderr)
+              ]
+        H.assertWith decoderMessages (not . all null)
 
 -- Execute this test with:
 -- @cabal test cardano-cli-test --test-options '-p "/check node configuration dijkstra/"'@
