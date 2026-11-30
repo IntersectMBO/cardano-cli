@@ -206,8 +206,10 @@ percentage tolerance a b = Text.pack (printf "%.2f" pc)
 -- This is a fallback query to support older versions of node to client protocol.
 queryChainTipViaChainSync :: MonadIO m => LocalNodeConnectInfo -> m ChainTip
 queryChainTipViaChainSync localNodeConnInfo = do
-  liftIO . T.hPutStrLn IO.stderr $
-    "Warning: Local header state query unavailable. Falling back to chain sync query"
+  fromStderrIOCli $
+    T.hPutStrLn
+      IO.stderr
+      "Warning: Local header state query unavailable. Falling back to chain sync query"
   liftIO $ getLocalChainTip localNodeConnInfo
 
 runQueryTipCmd
@@ -244,7 +246,8 @@ runQueryTipCmd
                 }
 
     mLocalState <- hushM (first QueryCmdAcquireFailure eLocalState) $ \e ->
-      liftIO . LT.hPutStrLn IO.stderr
+      fromStderrIOCli
+        $ LT.hPutStrLn IO.stderr
         $ docToLazyText
         $ "Warning: Local state unavailable: " <> renderQueryCmdError e
 
@@ -264,7 +267,8 @@ runQueryTipCmd
     localStateOutput <- forM mLocalState $ \localState -> do
       case slotToEpoch tipSlotNo (O.eraHistory localState) of
         Left e -> do
-          liftIO . LT.hPutStrLn IO.stderr
+          fromStderrIOCli
+            $ LT.hPutStrLn IO.stderr
             $ docToLazyText
             $ "Warning: Epoch unavailable: " <> renderQueryCmdError (QueryCmdPastHorizon e)
           return $
@@ -289,7 +293,8 @@ runQueryTipCmd
             return $ percentage tolerance tipTimeResult nowSeconds
 
           mSyncProgress <- hushM syncProgressResult $ \e -> do
-            liftIO . LT.hPutStrLn IO.stderr
+            fromStderrIOCli
+              $ LT.hPutStrLn IO.stderr
               $ docToLazyText
               $ "Warning: Sync progress unavailable: " <> renderQueryCmdError e
 
@@ -397,11 +402,13 @@ runQueryKesPeriodInfoCmd
             let counterInformation = opCertNodeAndOnDiskCounters onDiskC stateC
 
             -- Always render diagnostic information
-            liftIO . putStrLn
+            fromStdoutIOCli
+              $ putStrLn
               $ docToString
               $ renderOpCertIntervalInformation (unFile nodeOpCertFp) opCertIntervalInformation
 
-            liftIO . putStrLn
+            fromStdoutIOCli
+              $ putStrLn
               $ docToString
               $ renderOpCertNodeAndOnDiskCounterInformation (unFile nodeOpCertFp) counterInformation
 
@@ -724,7 +731,9 @@ runQuerySlotNumberCmd
     , Cmd.utcTime
     } = do
     SlotNo slotNo <- fromExceptTCli $ utcTimeToSlotNo nodeConnInfo target utcTime
-    liftIO . putStr $ show slotNo
+    fromStdoutIOCli
+      $ putStr
+      $ show slotNo
 
 runQueryRefScriptSizeCmd
   :: forall e
@@ -1682,8 +1691,8 @@ runQueryFuturePParams
     futurePParams <- fromExceptTCli $ runQuery nodeConnInfo target $ queryFuturePParams eon
 
     when (isNothing futurePParams)
-      $ liftIO . T.hPutStrLn IO.stderr
-      $ "No protocol parameter changes will be enacted at the next epoch boundary."
+      $ fromStderrIOCli
+      $ T.hPutStrLn IO.stderr "No protocol parameter changes will be enacted at the next epoch boundary."
 
     let output =
           outputFormat

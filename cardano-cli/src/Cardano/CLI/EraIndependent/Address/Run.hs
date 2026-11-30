@@ -177,8 +177,8 @@ runAddressKeyHashCmd vkeyTextOrFile mOutputFp = do
           vkey
 
   case mOutputFp of
-    Just (File fpath) -> liftIO $ BS.writeFile fpath hexKeyHash
-    Nothing -> liftIO $ BS.putStrLn hexKeyHash
+    Just (File fpath) -> fromFileIOCli fpath $ BS.writeFile fpath hexKeyHash
+    Nothing -> fromStdoutIOCli $ BS.putStrLn hexKeyHash
 
 runAddressBuildCmd
   :: PaymentVerifier
@@ -214,8 +214,8 @@ runAddressBuildCmd paymentVerifier mbStakeVerifier nw mOutFp = do
       return $ serialiseAddress . makeShelleyAddress nw payCred $ stakeAddressReference
 
   case mOutFp of
-    Just (File fpath) -> liftIO $ Text.writeFile fpath outText
-    Nothing -> liftIO $ Text.putStr outText
+    Just (File fpath) -> fromFileIOCli fpath $ Text.writeFile fpath outText
+    Nothing -> fromStdoutIOCli $ Text.putStr outText
 
 makeStakeAddressRef
   :: StakeIdentifier

@@ -46,7 +46,9 @@ module Cardano.CLI.Type.MonadWarning
   )
 where
 
-import Control.Monad.IO.Class (MonadIO, liftIO)
+import Cardano.CLI.Compatible.Exception (fromStderrIOCli)
+
+import Control.Monad.IO.Class (MonadIO)
 import Control.Monad.State (MonadState (..))
 import Control.Monad.Trans.State (StateT)
 import System.IO (hPutStrLn, stderr)
@@ -75,7 +77,8 @@ newtype WarningIO m a = WarningIO
 -- | This instance prints the issue to 'stderr'.
 instance MonadIO m => MonadWarning (WarningIO m) where
   reportIssue :: String -> WarningIO m ()
-  reportIssue issue = liftIO (hPutStrLn stderr issue)
+  reportIssue issue =
+    fromStderrIOCli $ hPutStrLn stderr issue
 
 -- | Wrapper newtype for @StateT [String]@ with 'MonadWarning' instance.
 -- This type is not meant to be constructed directly but just to serve

@@ -15,8 +15,10 @@ import Cardano.CLI.Compatible.Exception
 import Control.Exception qualified as Exception
 import Control.Monad (forM_)
 import Data.List (isInfixOf)
+import System.Exit (ExitCode (..))
+import System.FilePath ((</>))
 
-import Test.Cardano.CLI.Util (watchdogProp)
+import Test.Cardano.CLI.Util (execCardanoCLI, execDetailCardanoCLI, watchdogProp)
 
 import Hedgehog (Property, (===))
 import Hedgehog qualified as H
@@ -81,3 +83,71 @@ hprop_from_io_cli_helpers_preserve_caller = watchdogProp . propertyOnce $ do
     H.assertWith message ((helper <> ", called at") `isInfixOf`)
     H.assertWith message ("Test.Cli.Exception" `isInfixOf`)
     H.assertWith message (not . ("Cardano.CLI.Compatible.Exception" `isInfixOf`))
+
+hprop_from_io_cli_missing_input :: Property
+hprop_from_io_cli_missing_input = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "missing.data"
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI ["hash", "anchor-data", "--file-binary", path]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("Command failed: hash anchor-data" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("readFileCli, called at" `isInfixOf`)
+
+hprop_from_io_cli_missing_key :: Property
+hprop_from_io_cli_missing_key = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "missing.vkey"
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI ["address", "key-hash", "--payment-verification-key-file", path]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("Command failed: address key-hash" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("Cardano.CLI.Type.Key" `isInfixOf`)
+
+hprop_from_io_cli_failed_output :: Property
+hprop_from_io_cli_failed_output = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "missing" </> "key.hash"
+      vkey = tempDir </> "payment.vkey"
+      skey = tempDir </> "payment.skey"
+  H.noteM_ $
+    execCardanoCLI
+      [ "address"
+      , "key-gen"
+      , "--verification-key-file"
+      , vkey
+      , "--signing-key-file"
+      , skey
+      ]
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI
+      [ "address"
+      , "key-hash"
+      , "--payment-verification-key-file"
+      , vkey
+      , "--out-file"
+      , path
+      ]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("Command failed: address key-hash" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("fromFileIOCli, called at" `isInfixOf`)
+
+hprop_from_io_cli_failed_directory :: Property
+hprop_from_io_cli_failed_directory = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "genesis"
+  H.evalIO $ writeFile path "already a file"
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI
+      [ "conway"
+      , "genesis"
+      , "create"
+      , "--testnet-magic"
+      , "42"
+      , "--genesis-dir"
+      , path
+      ]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("genesis create" `isInfixOf`)
+  H.assertWith stderr ("Command failed:" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("createDirectoryIfMissingCli, called at" `isInfixOf`)

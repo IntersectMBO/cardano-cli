@@ -76,14 +76,12 @@ decodeCBOR
 decodeCBOR bs decoder =
   first CBORDecodingError $ deserialiseFromBytes decoder bs
 
+-- | Print a warning and flush stderr before subsequent output can change its colour.
 printWarning :: MonadIO m => String -> m ()
-printWarning warning = liftIO $ do
+printWarning warning = fromStderrIOCli $ do
   ANSI.hSetSGR IO.stderr [SetColor Foreground Vivid Yellow]
   IO.hPutStrLn IO.stderr $ "WARNING: " <> warning
   ANSI.hSetSGR IO.stderr [Reset]
-  -- We need to flush, or otherwise what's on stdout may have the wrong colour
-  -- since it's likely sharing a console with stderr
-  IO.hFlush IO.stderr
 
 -- | Create a directory, reporting IO failures with its path.
 createDirectoryIfMissingCli :: (HasCallStack, MonadIO m) => Bool -> FilePath -> m ()
@@ -113,7 +111,7 @@ ensureNewFile writer outFile blob = do
   when exists
     $ left
     $ OutputMustNotAlreadyExist outFile
-  liftIO $ writer outFile blob
+  fromFileIOCli outFile $ writer outFile blob
 
 ensureNewFileLBS :: FilePath -> ByteString -> ExceptT HelpersError IO ()
 ensureNewFileLBS = ensureNewFile BS.writeFile
@@ -123,7 +121,9 @@ pPrintCBOR bs = do
   case deserialiseFromBytes decodeTerm bs of
     Left err -> left $ CBORPrettyPrintError err
     Right (remaining, decodedVal) -> do
-      liftIO . Text.putStrLn . Text.pack . prettyHexEnc $ encodeTerm decodedVal
+      fromStdoutIOCli
+        $ Text.putStrLn . Text.pack . prettyHexEnc
+        $ encodeTerm decodedVal
       unless (LB.null remaining) $
         pPrintCBOR remaining
 

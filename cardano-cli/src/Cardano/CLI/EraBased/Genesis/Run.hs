@@ -58,6 +58,7 @@ import Cardano.CLI.EraIndependent.Node.Run
   , runNodeKeyGenKesCmd
   , runNodeKeyGenVrfCmd
   )
+import Cardano.CLI.Helper (createDirectoryIfMissingCli, writeSecretsCli)
 import Cardano.CLI.IO.Lazy qualified as Lazy
 import Cardano.CLI.Read
 import Cardano.CLI.Type.Common
@@ -100,7 +101,7 @@ import Data.Yaml qualified as Yaml
 import GHC.Exts (IsList (..))
 import GHC.Generics (Generic)
 import Lens.Micro ((^.))
-import System.Directory (createDirectoryIfMissing, listDirectory)
+import System.Directory (listDirectory)
 import System.FilePath (takeExtension, takeExtensions, (</>))
 import System.IO qualified as IO
 import System.IO.Error (isDoesNotExistError)
@@ -140,7 +141,7 @@ runGenesisKeyHashCmd vkeyPath = do
             AGenesisUTxOKey
         ]
         vkeyPath
-  liftIO $ BS.putStrLn (renderKeyHash vkey)
+  fromStdoutIOCli $ BS.putStrLn (renderKeyHash vkey)
  where
   renderKeyHash :: SomeGenesisKey VerificationKey -> ByteString
   renderKeyHash (AGenesisKey vk) = renderVerificationKeyHash vk
@@ -251,10 +252,10 @@ runGenesisCreateCmd
         deldir = rootdir </> "delegate-keys"
         utxodir = rootdir </> "utxo-keys"
     liftIO $ do
-      createDirectoryIfMissing False rootdir
-      createDirectoryIfMissing False gendir
-      createDirectoryIfMissing False deldir
-      createDirectoryIfMissing False utxodir
+      createDirectoryIfMissingCli False rootdir
+      createDirectoryIfMissingCli False gendir
+      createDirectoryIfMissingCli False deldir
+      createDirectoryIfMissingCli False utxodir
 
     template <-
       fromExceptTCli $ decodeShelleyGenesisWithDefault (rootdir </> "genesis.spec.json") adjustTemplate
@@ -463,31 +464,31 @@ runGenesisCreateCardanoCmd
         utxodir = rootdir </> "utxo-keys"
 
     liftIO $ do
-      createDirectoryIfMissing False rootdir
-      createDirectoryIfMissing False gendir
-      createDirectoryIfMissing False deldir
-      createDirectoryIfMissing False utxodir
+      createDirectoryIfMissingCli False rootdir
+      createDirectoryIfMissingCli False gendir
+      createDirectoryIfMissingCli False deldir
+      createDirectoryIfMissingCli False utxodir
 
-      writeSecrets gendir "byron" "key" serialiseToRawBytes byronGenesisKeys
-      writeSecrets gendir "shelley" "skey" toSKeyJSON shelleyGenesisKeys
-      writeSecrets gendir "shelley" "vkey" toVkeyJSON shelleyGenesisKeys
+      writeSecretsCli gendir "byron" "key" serialiseToRawBytes byronGenesisKeys
+      writeSecretsCli gendir "shelley" "skey" toSKeyJSON shelleyGenesisKeys
+      writeSecretsCli gendir "shelley" "vkey" toVkeyJSON shelleyGenesisKeys
 
-      writeSecrets deldir "byron" "key" serialiseToRawBytes byronDelegateKeys
-      writeSecrets deldir "shelley" "skey" toSKeyJSON shelleyDelegateKeys
-      writeSecrets deldir "shelley" "vkey" toVkeyJSON' shelleyDelegatevkeys
-      writeSecrets deldir "shelley" "vrf.skey" toSKeyJSON vrfKeys
-      writeSecrets deldir "shelley" "vrf.vkey" toVkeyJSON vrfKeys
-      writeSecrets deldir "shelley" "kes.skey" toSKeyJSON kesKeys
-      writeSecrets deldir "shelley" "kes.vkey" toVkeyJSON kesKeys
+      writeSecretsCli deldir "byron" "key" serialiseToRawBytes byronDelegateKeys
+      writeSecretsCli deldir "shelley" "skey" toSKeyJSON shelleyDelegateKeys
+      writeSecretsCli deldir "shelley" "vkey" toVkeyJSON' shelleyDelegatevkeys
+      writeSecretsCli deldir "shelley" "vrf.skey" toSKeyJSON vrfKeys
+      writeSecretsCli deldir "shelley" "vrf.vkey" toVkeyJSON vrfKeys
+      writeSecretsCli deldir "shelley" "kes.skey" toSKeyJSON kesKeys
+      writeSecretsCli deldir "shelley" "kes.vkey" toVkeyJSON kesKeys
 
-      writeSecrets utxodir "byron" "key" serialiseToRawBytes byronUtxoKeys
-      writeSecrets utxodir "shelley" "skey" toSKeyJSON shelleyUtxoKeys
-      writeSecrets utxodir "shelley" "vkey" toVkeyJSON shelleyUtxoKeys
+      writeSecretsCli utxodir "byron" "key" serialiseToRawBytes byronUtxoKeys
+      writeSecretsCli utxodir "shelley" "skey" toSKeyJSON shelleyUtxoKeys
+      writeSecretsCli utxodir "shelley" "vkey" toVkeyJSON shelleyUtxoKeys
 
-      writeSecrets deldir "byron" "cert.json" serialiseDelegationCert dlgCerts
+      writeSecretsCli deldir "byron" "cert.json" serialiseDelegationCert dlgCerts
 
-      writeSecrets deldir "shelley" "opcert.json" toOpCert opCerts
-      writeSecrets deldir "shelley" "counter.json" toCounter opCerts
+      writeSecretsCli deldir "shelley" "opcert.json" toOpCert opCerts
+      writeSecretsCli deldir "shelley" "counter.json" toCounter opCerts
 
     byronGenesisHash <-
       fromExceptTCli
@@ -584,9 +585,9 @@ writeGenesisHashesToNodeConfigFile
   -- ^ Where to write the updated node config file
   -> m ()
 writeGenesisHashesToNodeConfigFile sourcePath hashes destinationPath = do
-  nodeConfig <- Yaml.decodeFileThrow sourcePath
+  nodeConfig <- liftIO . Yaml.decodeThrow =<< readFileCli sourcePath
   let newConfig = foldr updateConfigHash nodeConfig $ Map.toList hashes
-  liftIO $ Aeson.encodeFile destinationPath newConfig
+  fromFileIOCli destinationPath $ Aeson.encodeFile destinationPath newConfig
  where
   setHash field hash = Aeson.insert field $ Aeson.String $ Crypto.hashToTextAsHex hash
   updateConfigHash :: (Aeson.Key, Crypto.Hash h a) -> Yaml.Value -> Yaml.Value
@@ -623,12 +624,12 @@ runGenesisCreateStakedCmd
         utxodir = rootdir </> "utxo-keys"
 
     liftIO $ do
-      createDirectoryIfMissing False rootdir
-      createDirectoryIfMissing False gendir
-      createDirectoryIfMissing False deldir
-      createDirectoryIfMissing False pooldir
-      createDirectoryIfMissing False stdeldir
-      createDirectoryIfMissing False utxodir
+      createDirectoryIfMissingCli False rootdir
+      createDirectoryIfMissingCli False gendir
+      createDirectoryIfMissingCli False deldir
+      createDirectoryIfMissingCli False pooldir
+      createDirectoryIfMissingCli False stdeldir
+      createDirectoryIfMissingCli False utxodir
 
     template <-
       fromExceptTCli $ decodeShelleyGenesisWithDefault (rootdir </> "genesis.spec.json") adjustTemplate
@@ -715,7 +716,7 @@ runGenesisCreateStakedCmd
       $ \(filename, genesis) -> fromExceptTCli $ TN.writeFileGenesis (rootdir </> filename) genesis
     -- TODO: rationalise the naming convention on these genesis json files.
 
-    liftIO
+    fromStderrIOCli
       $ Text.hPutStrLn IO.stderr
       $ mconcat
       $ [ "generated genesis with: "
@@ -855,7 +856,7 @@ createDelegateKeys
   -> Word
   -> CIO e ()
 createDelegateKeys fmt dir index = do
-  liftIO $ createDirectoryIfMissing False dir
+  createDirectoryIfMissingCli False dir
   TN.runGenesisKeyGenDelegateCmd
     Cmd.GenesisKeyGenDelegateCmdArgs
       { Cmd.verificationKeyPath = File @(VerificationKey ()) $ dir </> "delegate" ++ strIndex ++ ".vkey"
@@ -887,7 +888,7 @@ createDelegateKeys fmt dir index = do
 
 createGenesisKeys :: FilePath -> Word -> CIO e ()
 createGenesisKeys dir index = do
-  liftIO $ createDirectoryIfMissing False dir
+  createDirectoryIfMissingCli False dir
   let strIndex = show index
   TN.runGenesisKeyGenGenesisCmd
     GenesisKeyGenGenesisCmdArgs
@@ -897,7 +898,7 @@ createGenesisKeys dir index = do
 
 createUtxoKeys :: FilePath -> Word -> CIO e ()
 createUtxoKeys dir index = do
-  liftIO $ createDirectoryIfMissing False dir
+  createDirectoryIfMissingCli False dir
   let strIndex = show index
   TN.runGenesisKeyGenUTxOCmd
     Cmd.GenesisKeyGenUTxOCmdArgs
@@ -911,7 +912,7 @@ createPoolCredentials
   -> Word
   -> CIO e ()
 createPoolCredentials fmt dir index = do
-  liftIO $ createDirectoryIfMissing False dir
+  createDirectoryIfMissingCli False dir
 
   runNodeKeyGenKesCmd $
     Cmd.NodeKeyGenKESCmdArgs
@@ -1288,7 +1289,7 @@ readKeys
        (Map Int key)
   -- ^ Map of index to the key
 readKeys filterFile gendir = do
-  files <- liftIO (listDirectory gendir)
+  files <- fromFileIOCli gendir $ listDirectory gendir
   fileIxs <-
     extractFileNameIndexes
       [ gendir </> file
@@ -1335,7 +1336,7 @@ readInitialFundAddresses
   -> NetworkId
   -> ExceptT GenesisCmdError IO [AddressInEra ShelleyEra]
 readInitialFundAddresses utxodir nw = do
-  files <- liftIO (listDirectory utxodir)
+  files <- fromFileIOCli utxodir $ listDirectory utxodir
   vkeys <-
     firstExceptT GenesisCmdTextEnvReadFileError $
       sequence
@@ -1365,7 +1366,7 @@ runGenesisHashFileCmd (GenesisFile fpath) = do
     readFileCli fpath
   let gh :: Crypto.Hash Crypto.Blake2b_256 ByteString
       gh = Crypto.hashWith id content
-  liftIO $ Text.putStrLn (Crypto.hashToTextAsHex gh)
+  fromStdoutIOCli $ Text.putStrLn (Crypto.hashToTextAsHex gh)
 
 writeOutput
   :: Maybe (File content Out)
@@ -1373,5 +1374,5 @@ writeOutput
   -> CIO e ()
 writeOutput mOutput t =
   case mOutput of
-    Just fp -> liftIO $ Text.writeFile (unFile fp) t
-    Nothing -> liftIO $ Text.putStr t
+    Just fp -> fromFileIOCli (unFile fp) $ Text.writeFile (unFile fp) t
+    Nothing -> fromStdoutIOCli $ Text.putStr t

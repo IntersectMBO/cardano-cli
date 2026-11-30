@@ -12,7 +12,6 @@ where
 import Cardano.Api
   ( SocketPath
   , deserialiseFromRawBytes
-  , liftIO
   , serialiseToRawBytes
   )
 import Cardano.Api.Byron
@@ -52,11 +51,11 @@ submitByronVote
 submitByronVote nodeSocketPath network voteFp = do
   vote <- readByronVote voteFp
   let genTx = toByronLedgertoByronVote vote
-  liftIO $ traceWith stdoutTracer ("Vote TxId: " ++ condense (txId genTx))
+  fromStdoutIOCli $ traceWith stdoutTracer ("Vote TxId: " ++ condense (txId genTx))
   fromExceptTCli $ nodeSubmitTx nodeSocketPath network genTx
 
 readByronVote :: FilePath -> CIO e ByronVote
 readByronVote fp = do
-  voteBs <- liftIO $ BS.readFile fp
+  voteBs <- fromFileIOCli fp $ BS.readFile fp
   let voteResult = deserialiseFromRawBytes AsByronVote voteBs
   fromEitherCli voteResult

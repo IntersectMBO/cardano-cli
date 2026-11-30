@@ -70,5 +70,8 @@ runAddressInfoCmd addrTxt mOutputFp = do
           }
 
   case mOutputFp of
-    Just (File fpath) -> liftIO $ LBS.writeFile fpath $ encodePretty addrInfo
-    Nothing -> liftIO $ LBS.putStrLn $ encodePretty addrInfo
+    Just (File fpath) -> fromFileIOCli fpath $ LBS.writeFile fpath $ encodePretty addrInfo
+    Nothing ->
+      fromStdoutIOCli
+        $ LBS.putStrLn
+        $ encodePretty addrInfo

@@ -91,7 +91,7 @@ runValidateCBOR :: CBORObject -> FilePath -> CIO e ()
 runValidateCBOR cborObject fp = do
   bs <- fromExceptTCli $ readCBOR fp
   res <- fromEitherCli $ validateCBOR cborObject bs
-  liftIO $ Text.putStrLn res
+  fromStdoutIOCli $ Text.putStrLn res
 
 runPrettyPrintCBOR :: FilePath -> CIO e ()
 runPrettyPrintCBOR fp = do
@@ -102,7 +102,9 @@ runPrettySigningKeyPublic
   :: ByronKeyFormat -> SigningKeyFile In -> CIO e ()
 runPrettySigningKeyPublic bKeyFormat skF = do
   sK <- fromExceptTCli $ readByronSigningKey bKeyFormat skF
-  liftIO . Text.putStrLn . prettyPublicKey $ byronWitnessToVerKey sK
+  fromStdoutIOCli
+    $ Text.putStrLn . prettyPublicKey
+    $ byronWitnessToVerKey sK
 
 runMigrateDelegateKeyFrom
   :: SigningKeyFile In
@@ -122,7 +124,9 @@ runPrintGenesisHash :: GenesisFile -> CIO e ()
 runPrintGenesisHash genFp = do
   genesis <-
     fromExceptTCli $ readGenesis genFp dummyNetwork
-  liftIO . Text.putStrLn $ formatter genesis
+  fromStdoutIOCli
+    $ Text.putStrLn
+    $ formatter genesis
  where
   -- For this purpose of getting the hash, it does not matter what network
   -- value we use here.
@@ -143,7 +147,7 @@ runPrintSigningKeyAddress
 runPrintSigningKeyAddress bKeyFormat networkid skF = do
   sK <- fromExceptTCli $ readByronSigningKey bKeyFormat skF
   let sKeyAddr = prettyAddress . makeByronAddress networkid $ byronWitnessToVerKey sK
-  liftIO $ Text.putStrLn sKeyAddr
+  fromStdoutIOCli $ Text.putStrLn sKeyAddr
 
 runKeygen :: NewSigningKeyFile -> CIO e ()
 runKeygen (NewSigningKeyFile skF) = do
@@ -168,7 +172,9 @@ runGetTxId :: TxFile In -> CIO e ()
 runGetTxId fp = do
   tx <- fromExceptTCli $ readByronTx fp
   let txId = getTxIdByron tx
-  liftIO . BS.putStrLn $ serialiseToRawBytesHex txId
+  fromStdoutIOCli
+    $ BS.putStrLn
+    $ serialiseToRawBytesHex txId
 
 runSpendGenesisUTxO
   :: GenesisFile

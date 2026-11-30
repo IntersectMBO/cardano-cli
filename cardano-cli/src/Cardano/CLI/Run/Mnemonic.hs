@@ -36,6 +36,7 @@ import Cardano.Api
   )
 import Cardano.Api qualified as Api
 
+import Cardano.CLI.Compatible.Exception (fromStdoutIOCli)
 import Cardano.CLI.EraIndependent.Key.Command qualified as Cmd
 import Cardano.CLI.Type.Common
   ( FormatBech32 (FormatBech32)
@@ -92,7 +93,10 @@ generateMnemonic mnemonicWords mnemonicOutputFormat = do
     Just outFile ->
       firstExceptT KeyCmdWriteFileError . newExceptT $
         writeTextFile outFile (T.unwords mnemonic)
-    Nothing -> liftIO $ putStrLn $ T.unpack (T.unwords mnemonic)
+    Nothing ->
+      fromStdoutIOCli
+        $ putStrLn
+        $ T.unpack (T.unwords mnemonic)
  where
   mnemonicSizeToInt :: MnemonicSize -> Int
   mnemonicSizeToInt MS12 = 12
@@ -186,21 +190,21 @@ extendedSigningKeyFromMnemonicImpl keyOutputFormat derivedExtendedSigningKeyType
   readMnemonic (Cmd.MnemonicFromFile filePath) = do
     fileText <- firstExceptT KeyCmdReadMnemonicFileError $ except =<< readTextFile filePath
     return $ map T.pack $ words $ T.unpack fileText
-  readMnemonic Cmd.MnemonicFromInteractivePrompt =
-    liftIO $ do
-      putStrLn $
-        unlines
-          [ ""
-          , "Please enter your mnemonic sentence."
-          , ""
-          , " - It should consist of either: 12, 15, 18, 21, or 24 words."
-          , " - To terminate, press enter on an empty line."
-          , " - To abort you can press CTRL+C."
-          , ""
-          , "(If your terminal supports it, you can use the TAB key for word completion.)"
-          , ""
-          ]
-      runInputTBehaviorWithPrefs defaultBehavior defaultPrefs settings (inputT ("", "") [])
+  readMnemonic Cmd.MnemonicFromInteractivePrompt = do
+    fromStdoutIOCli
+      $ putStrLn
+      $ unlines
+        [ ""
+        , "Please enter your mnemonic sentence."
+        , ""
+        , " - It should consist of either: 12, 15, 18, 21, or 24 words."
+        , " - To terminate, press enter on an empty line."
+        , " - To abort you can press CTRL+C."
+        , ""
+        , "(If your terminal supports it, you can use the TAB key for word completion.)"
+        , ""
+        ]
+    liftIO $ runInputTBehaviorWithPrefs defaultBehavior defaultPrefs settings (inputT ("", "") [])
    where
     settings :: Monad m => Settings m
     settings =
@@ -227,7 +231,9 @@ extendedSigningKeyFromMnemonicImpl keyOutputFormat derivedExtendedSigningKeyType
            in case span isValidMnemonicWord newWords of
                 (allWords, []) -> inputT ("", "") (reverse allWords ++ mnemonic)
                 (validWords, invalidWord : notValidatedWords) -> do
-                  liftIO $ putStrLn $ "The word \"" <> T.unpack invalidWord <> "\" is not in the memonic dictionary"
+                  fromStdoutIOCli
+                    $ putStrLn
+                    $ "The word \"" <> T.unpack invalidWord <> "\" is not in the memonic dictionary"
                   let textBeforeCursor = unwords (map T.unpack validWords <> [T.unpack invalidWord])
                       textAfterCursor =
                         if null notValidatedWords

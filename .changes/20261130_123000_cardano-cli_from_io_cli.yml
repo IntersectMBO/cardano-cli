@@ -1,4 +1,4 @@
-description: Add `fromIOCli` to convert IO exceptions into CLI errors with caller-supplied context, and use it to report stdout write and flush failures from `stake-address build`.
+description: Add `fromIOCli` and use it for file reads and writes, directory operations, and stdout and stderr output so IO failures include CLI command, path or stream, and call-stack context.
 kind:
 - feature
 - bugfix

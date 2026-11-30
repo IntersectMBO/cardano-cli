@@ -69,5 +69,7 @@ submitByronUpdateProposal
 submitByronUpdateProposal nodeSocketPath network proposalFp = do
   proposal <- readByronUpdateProposal proposalFp
   let genTx = toByronLedgerUpdateProposal proposal
-  liftIO $ traceWith stdoutTracer $ "Update proposal TxId: " ++ condense (txId genTx)
+  fromStdoutIOCli
+    $ traceWith stdoutTracer
+    $ "Update proposal TxId: " ++ condense (txId genTx)
   fromExceptTCli $ nodeSubmitTx nodeSocketPath network genTx
