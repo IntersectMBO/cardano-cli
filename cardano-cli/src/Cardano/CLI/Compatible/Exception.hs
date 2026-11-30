@@ -11,6 +11,7 @@ module Cardano.CLI.Compatible.Exception
   , throwCliError
   , fromEitherCli
   , fromEitherIOCli
+  , fromIOCli
   , fromExceptTCli
   )
 where
@@ -19,6 +20,7 @@ import Cardano.Api
 
 import RIO
 
+import Control.Exception qualified as Exception
 import GHC.Stack
 
 -- | Type alias that enforces the presence of a call stack.
@@ -64,6 +66,18 @@ fromEitherIOCli
   => IO (Either e a)
   -> m a
 fromEitherIOCli action = withFrozenCallStack $ liftIO action >>= fromEitherCli
+
+-- | Run an IO action, converting IO exceptions into CLI errors with the caller's
+-- context. Other exceptions, including asynchronous exceptions, propagate unchanged.
+fromIOCli
+  :: forall err m a
+   . (HasCallStack, MonadIO m, Show err, Typeable err, Error err)
+  => (Exception.IOException -> err)
+  -> IO a
+  -> m a
+fromIOCli toError action = withFrozenCallStack $ do
+  result <- liftIO $ Exception.try action
+  either (throwCliError . toError) pure result
 
 fromExceptTCli
   :: forall e m a

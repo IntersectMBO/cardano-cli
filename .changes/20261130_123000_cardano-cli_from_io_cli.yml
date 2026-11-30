@@ -1,0 +1,6 @@
+description: Add `fromIOCli` to convert IO exceptions into CLI errors with caller-supplied context, and use it to report stdout write and flush failures from `stake-address build`.
+kind:
+- feature
+- bugfix
+pr: 1515
+project: cardano-cli
