@@ -38,7 +38,6 @@ import RIO
 
 import Data.ByteString.Char8 qualified as BS
 import Data.Text.IO qualified as Text
-import System.IO qualified as IO
 import Vary (Vary)
 import Vary qualified
 
@@ -191,10 +190,7 @@ runStakeAddressBuildCmd stakeVerifier network mOutputFp = do
   let stakeAddrText = serialiseAddress stakeAddr
   case mOutputFp of
     Just (File fpath) -> liftIO $ Text.writeFile fpath stakeAddrText
-    Nothing ->
-      fromIOCli @(FileError ()) (FileIOError "<stdout>") $ do
-        Text.putStrLn stakeAddrText
-        IO.hFlush IO.stdout
+    Nothing -> fromStdoutIOCli $ Text.putStrLn stakeAddrText
 
 runStakeAddressRegistrationCertificateCmd
   :: forall era e

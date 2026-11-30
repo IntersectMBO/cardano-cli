@@ -4,9 +4,16 @@ module Test.Cli.Exception where
 
 import Cardano.Api (FileError (..))
 
-import Cardano.CLI.Compatible.Exception (CustomCliException, fromIOCli)
+import Cardano.CLI.Compatible.Exception
+  ( CustomCliException
+  , fromFileIOCli
+  , fromIOCli
+  , fromStderrIOCli
+  , fromStdoutIOCli
+  )
 
 import Control.Exception qualified as Exception
+import Control.Monad (forM_)
 import Data.List (isInfixOf)
 
 import Test.Cardano.CLI.Util (watchdogProp)
@@ -54,3 +61,23 @@ hprop_from_io_cli_async_exception = watchdogProp . propertyOnce $ do
         (FileIOError "<stdout>")
         (Exception.throwIO Exception.ThreadKilled :: IO ())
   result === Left Exception.ThreadKilled
+
+hprop_from_io_cli_helpers_preserve_caller :: Property
+hprop_from_io_cli_helpers_preserve_caller = watchdogProp . propertyOnce $ do
+  let failure = ioError (userError "write failed")
+      actions :: [(String, String, IO ())]
+      actions =
+        [ ("output.file", "fromFileIOCli", fromFileIOCli "output.file" failure)
+        , ("<stdout>", "fromStdoutIOCli", fromStdoutIOCli failure)
+        , ("<stderr>", "fromStderrIOCli", fromStderrIOCli failure)
+        ]
+  forM_ actions $ \(context, helper, action) -> do
+    result <- H.evalIO $ Exception.try @CustomCliException action
+    err <- case result of
+      Left exception -> pure exception
+      Right () -> H.failure
+    let message = Exception.displayException err
+    H.assertWith message (context `isInfixOf`)
+    H.assertWith message ((helper <> ", called at") `isInfixOf`)
+    H.assertWith message ("Test.Cli.Exception" `isInfixOf`)
+    H.assertWith message (not . ("Cardano.CLI.Compatible.Exception" `isInfixOf`))

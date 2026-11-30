@@ -11,6 +11,8 @@ module Cardano.CLI.Helper
   , printWarning
   , ensureNewFile
   , ensureNewFileLBS
+  , createDirectoryIfMissingCli
+  , writeSecretsCli
   , pPrintCBOR
   , readCBOR
   , renderHelpersError
@@ -40,6 +42,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import Data.Text.IO qualified as Text
 import Data.Typeable (Typeable)
+import GHC.Stack (HasCallStack, withFrozenCallStack)
 import System.Console.ANSI
 import System.Console.ANSI qualified as ANSI
 import System.Directory qualified as IO
@@ -81,6 +84,27 @@ printWarning warning = liftIO $ do
   -- We need to flush, or otherwise what's on stdout may have the wrong colour
   -- since it's likely sharing a console with stderr
   IO.hFlush IO.stderr
+
+-- | Create a directory, reporting IO failures with its path.
+createDirectoryIfMissingCli :: (HasCallStack, MonadIO m) => Bool -> FilePath -> m ()
+createDirectoryIfMissingCli createParents dir =
+  withFrozenCallStack
+    $ fromFileIOCli dir
+    $ IO.createDirectoryIfMissing createParents dir
+
+-- | Write secret files, reporting IO failures with their output directory.
+writeSecretsCli
+  :: (HasCallStack, MonadIO m)
+  => FilePath
+  -> String
+  -> String
+  -> (a -> ByteString)
+  -> [a]
+  -> m ()
+writeSecretsCli dir prefix suffix serialise secrets =
+  withFrozenCallStack
+    $ fromFileIOCli dir
+    $ writeSecrets dir prefix suffix serialise secrets
 
 -- | Checks if a path exists and throws and error if it does.
 ensureNewFile :: (FilePath -> a -> IO ()) -> FilePath -> a -> ExceptT HelpersError IO ()
