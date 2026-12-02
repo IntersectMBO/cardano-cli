@@ -16,7 +16,7 @@ import System.FilePath ((</>))
 import Test.Cardano.CLI.Aeson (assertEqualModuloDesc)
 import Test.Cardano.CLI.Util
 
-import Hedgehog (MonadTest, Property, assert, (===))
+import Hedgehog (MonadTest, Property, (===))
 import Hedgehog.Extras qualified as H
 import Hedgehog.Extras.Stock.OS (isWin32)
 
@@ -64,7 +64,7 @@ hprop_stdout_key_gen_bls_bech32 =
           , stdoutPath
           ]
 
-      assert $ "bls_sk1" `isPrefixOf` signingKey
+      H.assertWith signingKey ("bls_sk1" `isPrefixOf`)
 
       -- The signing key read back from standard output is a valid one.
       H.writeFile signingKeyFile signingKey
@@ -161,6 +161,79 @@ hprop_stdout_out_file =
 
       expected <- H.readFile hashFile
       hash === expected
+
+      addressFile <- noteTempFile tempDir "address"
+
+      void $
+        execCardanoCLI
+          [ "latest"
+          , "address"
+          , "build"
+          , "--payment-verification-key-file"
+          , verificationKeyFile
+          , "--mainnet"
+          , "--out-file"
+          , addressFile
+          ]
+
+      address <-
+        execWritingToStdout
+          tempDir
+          [ "latest"
+          , "address"
+          , "build"
+          , "--payment-verification-key-file"
+          , verificationKeyFile
+          , "--mainnet"
+          , "--out-file"
+          , stdoutPath
+          ]
+
+      expectedAddress <- H.readFile addressFile
+      address === expectedAddress
+
+      stakeVerificationKeyFile <- noteTempFile tempDir "stake.vkey"
+      stakeSigningKeyFile <- noteTempFile tempDir "stake.skey"
+      stakeAddressFile <- noteTempFile tempDir "stake.address"
+
+      void $
+        execCardanoCLI
+          [ "latest"
+          , "stake-address"
+          , "key-gen"
+          , "--verification-key-file"
+          , stakeVerificationKeyFile
+          , "--signing-key-file"
+          , stakeSigningKeyFile
+          ]
+
+      void $
+        execCardanoCLI
+          [ "latest"
+          , "stake-address"
+          , "build"
+          , "--stake-verification-key-file"
+          , stakeVerificationKeyFile
+          , "--mainnet"
+          , "--out-file"
+          , stakeAddressFile
+          ]
+
+      stakeAddress <-
+        execWritingToStdout
+          tempDir
+          [ "latest"
+          , "stake-address"
+          , "build"
+          , "--stake-verification-key-file"
+          , stakeVerificationKeyFile
+          , "--mainnet"
+          , "--out-file"
+          , stdoutPath
+          ]
+
+      expectedStakeAddress <- H.readFile stakeAddressFile
+      stakeAddress === expectedStakeAddress
 
 -- | Generate a key pair, with the signing key written to standard output, and
 -- check that it is the signing key of the verification key written to the
