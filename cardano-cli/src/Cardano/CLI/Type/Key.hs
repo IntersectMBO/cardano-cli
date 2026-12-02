@@ -236,7 +236,7 @@ readVerificationKeyTextOrFileAnyOf verKeyTextOrFile =
         $ first VerificationKeyTextError
         $ deserialiseAnyVerificationKey (Text.encodeUtf8 vkText)
     VktofVerificationKeyFile (File fp) -> do
-      vkBs <- liftIO $ BS.readFile fp
+      vkBs <- fromFileIOCli fp $ BS.readFile fp
       pure
         $ first VerificationKeyTextError
         $ deserialiseAnyVerificationKey vkBs

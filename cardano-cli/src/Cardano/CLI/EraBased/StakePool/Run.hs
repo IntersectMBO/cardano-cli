@@ -184,7 +184,7 @@ runStakePoolBlsRegistrationCertificateCmd
           newParams = oldParams{L.sppBlsKey = L.SJust newBlsKey}
           registrationCert = makeStakePoolRegistrationCertificate newParams :: Certificate (LedgerEra era)
 
-      liftIO $ do
+      fromStderrIOCli $ do
         T.hPutStrLn stderr $ "Pool ID: " <> serialiseToBech32 (StakePoolKeyHash $ L.sppId oldParams)
         T.hPutStrLn stderr $ "Old BLS key: " <> maybe "none (first registration)" renderBlsKey mOldBlsKey
         T.hPutStrLn stderr $ "New BLS key: " <> renderBlsKey newBlsKey
@@ -274,7 +274,8 @@ runStakePoolMetadataHashCmd
       Cmd.CheckHash expectedHash
         | metadataHash /= expectedHash ->
             throwCliError $ StakePoolCmdHashMismatchError expectedHash metadataHash
-        | otherwise -> liftIO $ putStrLn "Hashes match!"
+        | otherwise -> fromStdoutIOCli $ do
+            putStrLn "Hashes match!"
       Cmd.HashToFile outFile -> writeOutput (Just outFile) metadataHash
       Cmd.HashToStdout -> writeOutput Nothing metadataHash
    where

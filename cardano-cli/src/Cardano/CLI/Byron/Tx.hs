@@ -29,6 +29,7 @@ import Cardano.Api.Ledger qualified as L
 
 import Cardano.Binary qualified as Binary
 import Cardano.CLI.Byron.Key (byronWitnessToVerKey)
+import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.Type.Common (TxFile)
 import Cardano.Crypto.Signing qualified as Crypto
 
@@ -84,7 +85,7 @@ prettyAddress (ByronAddress addr) =
 -- TODO: Move to cardano-api
 readByronTx :: TxFile In -> ExceptT ByronTxError IO (Byron.ATxAux ByteString)
 readByronTx (File fp) = do
-  txBS <- liftIO $ LB.readFile fp
+  txBS <- LB.fromStrict <$> fromFileIOCli fp (B.readFile fp)
   case fromCborTxAux txBS of
     Left e -> left $ TxDeserialisationFailed fp e
     Right tx -> pure tx
@@ -215,7 +216,8 @@ nodeSubmitTx nodeSocketPath network gentx = do
           }
   res <- liftIO $ submitTxToNodeLocal connctInfo (TxInByronSpecial gentx)
   case res of
-    TxSubmitSuccess -> liftIO $ Text.putStrLn "Transaction successfully submitted."
+    TxSubmitSuccess ->
+      fromStdoutIOCli $ Text.putStrLn "Transaction successfully submitted."
     TxSubmitFail reason ->
       case reason of
         TxValidationErrorInCardanoMode err -> left . ByronTxSubmitError . Text.pack $ show err

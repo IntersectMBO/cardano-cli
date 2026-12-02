@@ -327,13 +327,13 @@ runConvertByronKeyCmd
         legacyVerificationKeysNotSupported
 
 legacyVerificationKeysNotSupported :: CIO e ()
-legacyVerificationKeysNotSupported =
-  liftIO $ do
-    putStrLn $
-      "convert keys: byron legacy format not supported for "
-        ++ "verification keys. Convert the signing key and then get the "
-        ++ "verification key."
-    exitFailure
+legacyVerificationKeysNotSupported = do
+  fromStdoutIOCli
+    $ putStrLn
+    $ "convert keys: byron legacy format not supported for "
+      ++ "verification keys. Convert the signing key and then get the "
+      ++ "verification key."
+  liftIO exitFailure
 
 convertByronSigningKey
   :: forall keyrole e

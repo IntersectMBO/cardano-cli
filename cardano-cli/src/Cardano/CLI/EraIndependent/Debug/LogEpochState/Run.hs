@@ -10,6 +10,7 @@ where
 import Cardano.Api
 import Cardano.Api qualified as Api
 
+import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.EraIndependent.Debug.LogEpochState.Command
 import Cardano.CLI.Orphan ()
 
@@ -31,9 +32,13 @@ runLogEpochStateCmd
     , configurationFile
     , outputFilePath = File outputFilePath
     } = do
-    LBS.appendFile outputFilePath ""
+    fromFileIOCli outputFilePath $ LBS.appendFile outputFilePath ""
 
-    configDir <- takeDirectory <$> makeAbsolute (unFile configurationFile)
+    configDir <-
+      takeDirectory
+        <$> fromFileIOCli
+          (unFile configurationFile)
+          (makeAbsolute $ unFile configurationFile)
     let fs = SomeHasFS (ioHasFS (MountPoint configDir))
 
     result <-
@@ -46,7 +51,7 @@ runLogEpochStateCmd
           (EpochNo maxBound)
           ()
           ( \(AnyNewEpochState sbe nes _) _ _ -> do
-              liftIO
+              fromFileIOCli outputFilePath
                 $ LBS.appendFile outputFilePath
                 $ shelleyBasedEraConstraints sbe (Aeson.encode nes) <> "\n"
               pure ConditionNotMet
@@ -54,4 +59,7 @@ runLogEpochStateCmd
 
     case result of
       Right _ -> pure ()
-      Left e -> IO.hPutStrLn IO.stderr $ "Error: " <> show e
+      Left e ->
+        fromStderrIOCli
+          $ IO.hPutStrLn IO.stderr
+          $ "Error: " <> show e

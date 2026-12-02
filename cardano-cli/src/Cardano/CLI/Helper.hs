@@ -11,6 +11,8 @@ module Cardano.CLI.Helper
   , printWarning
   , ensureNewFile
   , ensureNewFileLBS
+  , createDirectoryIfMissingCli
+  , writeSecretsCli
   , pPrintCBOR
   , readCBOR
   , renderHelpersError
@@ -40,6 +42,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import Data.Text.IO qualified as Text
 import Data.Typeable (Typeable)
+import GHC.Stack (HasCallStack, withFrozenCallStack)
 import System.Console.ANSI
 import System.Console.ANSI qualified as ANSI
 import System.Directory qualified as IO
@@ -73,14 +76,33 @@ decodeCBOR
 decodeCBOR bs decoder =
   first CBORDecodingError $ deserialiseFromBytes decoder bs
 
+-- | Print a warning and flush stderr before subsequent output can change its colour.
 printWarning :: MonadIO m => String -> m ()
-printWarning warning = liftIO $ do
+printWarning warning = fromStderrIOCli $ do
   ANSI.hSetSGR IO.stderr [SetColor Foreground Vivid Yellow]
   IO.hPutStrLn IO.stderr $ "WARNING: " <> warning
   ANSI.hSetSGR IO.stderr [Reset]
-  -- We need to flush, or otherwise what's on stdout may have the wrong colour
-  -- since it's likely sharing a console with stderr
-  IO.hFlush IO.stderr
+
+-- | Create a directory, reporting IO failures with its path.
+createDirectoryIfMissingCli :: (HasCallStack, MonadIO m) => Bool -> FilePath -> m ()
+createDirectoryIfMissingCli createParents dir =
+  withFrozenCallStack
+    $ fromFileIOCli dir
+    $ IO.createDirectoryIfMissing createParents dir
+
+-- | Write secret files, reporting IO failures with their output directory.
+writeSecretsCli
+  :: (HasCallStack, MonadIO m)
+  => FilePath
+  -> String
+  -> String
+  -> (a -> ByteString)
+  -> [a]
+  -> m ()
+writeSecretsCli dir prefix suffix serialise secrets =
+  withFrozenCallStack
+    $ fromFileIOCli dir
+    $ writeSecrets dir prefix suffix serialise secrets
 
 -- | Checks if a path exists and throws and error if it does.
 ensureNewFile :: (FilePath -> a -> IO ()) -> FilePath -> a -> ExceptT HelpersError IO ()
@@ -89,7 +111,7 @@ ensureNewFile writer outFile blob = do
   when exists
     $ left
     $ OutputMustNotAlreadyExist outFile
-  liftIO $ writer outFile blob
+  fromFileIOCli outFile $ writer outFile blob
 
 ensureNewFileLBS :: FilePath -> ByteString -> ExceptT HelpersError IO ()
 ensureNewFileLBS = ensureNewFile BS.writeFile
@@ -99,7 +121,9 @@ pPrintCBOR bs = do
   case deserialiseFromBytes decodeTerm bs of
     Left err -> left $ CBORPrettyPrintError err
     Right (remaining, decodedVal) -> do
-      liftIO . Text.putStrLn . Text.pack . prettyHexEnc $ encodeTerm decodedVal
+      fromStdoutIOCli
+        $ Text.putStrLn . Text.pack . prettyHexEnc
+        $ encodeTerm decodedVal
       unless (LB.null remaining) $
         pPrintCBOR remaining
 

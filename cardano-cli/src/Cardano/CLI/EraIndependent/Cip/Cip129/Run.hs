@@ -72,6 +72,6 @@ runCip129 (Cip129GovernanceAction inp out) =
 renderOutput :: ByteString -> Output -> CIO e ()
 renderOutput cip129Output out = case out of
   OutputText -> do
-    liftIO $ BSC.hPutStrLn stdout cip129Output
+    fromStdoutIOCli $ BSC.hPutStrLn stdout cip129Output
   OutputFile (File fp) -> do
-    liftIO $ BS.writeFile fp cip129Output
+    fromFileIOCli fp $ BS.writeFile fp cip129Output

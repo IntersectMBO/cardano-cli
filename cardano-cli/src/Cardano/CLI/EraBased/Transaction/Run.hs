@@ -346,7 +346,7 @@ runTransactionBuildCmd
     case buildOutputOptions of
       OutputScriptCostOnly fp -> do
         -- Warn that the parameter is deprecated to stderr
-        liftIO $
+        fromStderrIOCli $
           IO.hPutStrLn
             IO.stderr
             ( "Warning: The `--calculate-plutus-script-cost` parameter is deprecated and will be "
@@ -381,7 +381,9 @@ runTransactionBuildCmd
               executionUnitPrices
               scriptHashes
               scriptExecUnitsMap
-        liftIO $ LBS.writeFile (unFile fp) $ encodePretty scriptCostOutput
+        fromFileIOCli (unFile fp)
+          $ LBS.writeFile (unFile fp)
+          $ encodePretty scriptCostOutput
       OutputTxBodyOnly fpath -> do
         let noWitTx = ShelleyTx (convert eon) $ obtainCommonConstraints (Exp.useEra @era) tx
         fromEitherCli $ validateCanonicalSubTransactions isCborOutCanonical eon noWitTx
@@ -1201,8 +1203,9 @@ runTxBuild
         $ left
         $ LostScriptWitnesses scriptWitnessesBeforeBalance scriptWitnessesAfterBalance
 
-      liftIO . putStrLn . docToString $
-        "Estimated transaction fee:" <+> pretty (Exp.getUnsignedTxFee unsignedTx)
+      fromStdoutIOCli
+        $ putStrLn . docToString
+        $ "Estimated transaction fee:" <+> pretty (Exp.getUnsignedTxFee unsignedTx)
 
       return r
 
@@ -1305,9 +1308,11 @@ runTransactionSubmitCmd
     let txInMode = TxInMode era tx
     res <- liftIO $ submitTxToNodeLocal nodeConnInfo txInMode
     case res of
-      TxSubmitSuccess -> liftIO $ do
-        Text.hPutStrLn IO.stderr "Transaction successfully submitted. Transaction hash is:"
-        LBS.putStrLn
+      TxSubmitSuccess -> do
+        fromStderrIOCli $
+          Text.hPutStrLn IO.stderr "Transaction successfully submitted. Transaction hash is:"
+        fromStdoutIOCli
+          $ LBS.putStrLn
           $ Aeson.encode
           $ TxSubmissionResult
           $ shelleyBasedEraConstraints era
@@ -1375,7 +1380,9 @@ runTransactionCalculateMinFeeCmd
             . Vary.on
               ( \FormatJson -> case outFile of
                   Nothing ->
-                    liftIO $ LBS.putStrLn $ Json.encodeJson content
+                    fromStdoutIOCli
+                      $ LBS.putStrLn
+                      $ Json.encodeJson content
                   Just file ->
                     fromEitherIOCli @(FileError ())
                       $ writeLazyByteStringFile file
@@ -1383,15 +1390,16 @@ runTransactionCalculateMinFeeCmd
               )
             . Vary.on
               ( \FormatText -> case outFile of
-                  Nothing ->
-                    liftIO $ Text.putStrLn textToWrite
+                  Nothing -> fromStdoutIOCli $ Text.putStrLn textToWrite
                   Just file ->
                     fromEitherIOCli @(FileError ()) $ writeTextFile file textToWrite
               )
             . Vary.on
               ( \FormatYaml -> case outFile of
                   Nothing ->
-                    liftIO $ LBS.putStrLn $ Json.encodeYaml content
+                    fromStdoutIOCli
+                      $ LBS.putStrLn
+                      $ Json.encodeYaml content
                   Just file ->
                     fromEitherIOCli @(FileError ())
                       $ writeLazyByteStringFile file
@@ -1464,7 +1472,7 @@ runTransactionCalculateMinValueCmd
       obtainCommonConstraints era $ toTxOutInShelleyBasedEra txOut
 
     let minValue = Exp.calculateMinimumUTxO pp out
-    liftIO . IO.print $ minValue
+    fromStdoutIOCli $ IO.print minValue
 
 runTransactionCalculatePlutusScriptCostCmd
   :: Cmd.TransactionCalculatePlutusScriptCostCmdArgs era -> ExceptT TxCmdError IO ()
@@ -1562,12 +1570,15 @@ runTransactionCalculatePlutusScriptCostCmd
             executionUnitPrices
             scriptHashes
             scriptExecUnitsMap
-      liftIO
-        $ ( case outputFile of
-              Just file -> LBS.writeFile (unFile file)
-              Nothing -> putLByteString
-          )
-        $ encodePretty scriptCostOutput
+      case outputFile of
+        Just file ->
+          fromFileIOCli (unFile file)
+            $ LBS.writeFile (unFile file)
+            $ encodePretty scriptCostOutput
+        Nothing ->
+          fromStdoutIOCli
+            $ putLByteString
+            $ encodePretty scriptCostOutput
 
 buildTransactionContext
   :: Exp.Era era
@@ -1616,7 +1627,7 @@ runTransactionPolicyIdCmd
   Cmd.TransactionPolicyIdCmdArgs
     { scriptFile
     } =
-    liftIO . Text.putStrLn . serialiseToRawBytesHexText =<< readAnyScriptHash scriptFile
+    fromStdoutIOCli . Text.putStrLn . serialiseToRawBytesHexText =<< readAnyScriptHash scriptFile
 
 -- ----------------------------------------------------------------------------
 -- Other misc small commands
@@ -1631,7 +1642,9 @@ runTransactionHashScriptDataCmd
     { scriptDataOrFile
     } = do
     d <- firstExceptT TxCmdScriptDataError $ readScriptDataOrFile scriptDataOrFile
-    liftIO $ BS.putStrLn $ serialiseToRawBytesHex (hashScriptDataBytes d)
+    fromStdoutIOCli
+      $ BS.putStrLn
+      $ serialiseToRawBytesHex (hashScriptDataBytes d)
 
 runTransactionTxIdCmd
   :: ()
@@ -1656,7 +1669,7 @@ runTransactionTxIdCmd
             lift (readFileTx txFile) & onLeft (left . TxCmdTextEnvError)
           return $ shelleyBasedEraConstraints era $ getTxIdShelley era (ledgerTx ^. L.bodyTxL)
 
-    liftIO $
+    fromStdoutIOCli $
       outputFormat
         & ( id
               . Vary.on (\FormatJson -> LBS.putStrLn $ Json.encodeJson $ TxSubmissionResult txId)

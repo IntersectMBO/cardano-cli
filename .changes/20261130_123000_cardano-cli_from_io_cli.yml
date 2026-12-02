@@ -1,0 +1,6 @@
+description: Add `fromIOCli` and use it for file reads and writes, directory operations, and stdout and stderr output so IO failures include CLI command, path or stream, and call-stack context.
+kind:
+- feature
+- bugfix
+pr: 1515
+project: cardano-cli

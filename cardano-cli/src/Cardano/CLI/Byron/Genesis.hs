@@ -16,7 +16,6 @@ where
 import Cardano.Api.Byron (ByronKey, NetworkId, SigningKey (..), toByronRequiresNetworkMagic)
 import Cardano.Api.Byron qualified as Byron
 import Cardano.Api.Error
-import Cardano.Api.IO
 import Cardano.Api.Key
 import Cardano.Api.Monad.Error
 import Cardano.Api.Pretty
@@ -25,12 +24,14 @@ import Cardano.Api.Serialise.Raw
 import Cardano.CLI.Byron.Delegation
 import Cardano.CLI.Byron.Key
 import Cardano.CLI.Compatible.Exception
+import Cardano.CLI.Helper (writeSecretsCli)
 import Cardano.CLI.Orphan ()
 import Cardano.CLI.Type.Common (GenesisFile (..))
 import Cardano.Crypto qualified as Crypto
 import Cardano.Prelude (canonicalDecodePretty, canonicalEncodePretty)
 
 import Data.ByteString (ByteString)
+import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as LB
 import Data.List qualified as List
 import Data.Map.Strict qualified as Map
@@ -88,7 +89,11 @@ data GenesisParameters = GenesisParameters
 
 mkGenesisSpec :: GenesisParameters -> ExceptT ByronGenesisError IO Byron.GenesisSpec
 mkGenesisSpec gp = do
-  protoParamsRaw <- lift . LB.readFile $ gpProtocolParamsFile gp
+  protoParamsRaw <-
+    LB.fromStrict
+      <$> fromFileIOCli
+        (gpProtocolParamsFile gp)
+        (BS.readFile $ gpProtocolParamsFile gp)
 
   protocolParameters <-
     withExceptT
@@ -161,8 +166,8 @@ dumpGenesis (NewDirectory outDir) genesisData gs = do
   exists <- liftIO $ doesPathExist outDir
   if exists
     then left $ GenesisOutputDirAlreadyExists outDir
-    else liftIO $ createDirectory outDir
-  liftIO $ LB.writeFile genesisJSONFile (canonicalEncodePretty genesisData)
+    else fromFileIOCli outDir $ createDirectory outDir
+  fromFileIOCli genesisJSONFile $ LB.writeFile genesisJSONFile (canonicalEncodePretty genesisData)
 
   dlgCerts <- mapM (findDelegateCert . ByronSigningKey) $ Byron.gsRichSecrets gs
 
@@ -210,4 +215,4 @@ dumpGenesis (NewDirectory outDir) genesisData gs = do
   isCertForSK sk cert = Byron.delegateVK cert == Crypto.toVerification sk
 
   wOut :: String -> String -> (a -> ByteString) -> [a] -> IO ()
-  wOut = writeSecrets outDir
+  wOut = writeSecretsCli outDir

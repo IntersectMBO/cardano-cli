@@ -2,6 +2,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Cardano.CLI.Compatible.Exception
   ( CIO
@@ -11,6 +12,10 @@ module Cardano.CLI.Compatible.Exception
   , throwCliError
   , fromEitherCli
   , fromEitherIOCli
+  , fromIOCli
+  , fromFileIOCli
+  , fromStdoutIOCli
+  , fromStderrIOCli
   , fromExceptTCli
   )
 where
@@ -19,7 +24,9 @@ import Cardano.Api
 
 import RIO
 
+import Control.Exception qualified as Exception
 import GHC.Stack
+import System.IO qualified as IO
 
 -- | Type alias that enforces the presence of a call stack.
 type CIO e a = HasCallStack => RIO e a
@@ -64,6 +71,36 @@ fromEitherIOCli
   => IO (Either e a)
   -> m a
 fromEitherIOCli action = withFrozenCallStack $ liftIO action >>= fromEitherCli
+
+-- | Run an IO action, converting IO exceptions into CLI errors with the caller's
+-- context. Other exceptions, including asynchronous exceptions, propagate unchanged.
+fromIOCli
+  :: forall err m a
+   . (HasCallStack, MonadIO m, Show err, Typeable err, Error err)
+  => (Exception.IOException -> err)
+  -> IO a
+  -> m a
+fromIOCli toError action = withFrozenCallStack $ do
+  result <- liftIO $ Exception.try action
+  either (throwCliError . toError) pure result
+
+-- | Run an IO action, reporting IO failures with the given file or directory path.
+fromFileIOCli :: (HasCallStack, MonadIO m) => FilePath -> IO a -> m a
+fromFileIOCli path action =
+  withFrozenCallStack $
+    fromIOCli @(FileError ()) (FileIOError path) action
+
+-- | Write to stdout and flush it, reporting IO failures with stdout context.
+fromStdoutIOCli :: (HasCallStack, MonadIO m) => IO a -> m a
+fromStdoutIOCli action =
+  withFrozenCallStack $
+    fromFileIOCli "<stdout>" (action <* IO.hFlush IO.stdout)
+
+-- | Write to stderr and flush it, reporting IO failures with stderr context.
+fromStderrIOCli :: (HasCallStack, MonadIO m) => IO a -> m a
+fromStderrIOCli action =
+  withFrozenCallStack $
+    fromFileIOCli "<stderr>" (action <* IO.hFlush IO.stderr)
 
 fromExceptTCli
   :: forall e m a

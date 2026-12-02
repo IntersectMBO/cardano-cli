@@ -10,8 +10,6 @@ module Cardano.CLI.Run
   )
 where
 
-import Cardano.Api
-
 import Cardano.CLI.Byron.Run
 import Cardano.CLI.Command
 import Cardano.CLI.Compatible.Exception
@@ -83,8 +81,9 @@ runClientCommand = \case
 
 runDisplayVersion :: CIO e ()
 runDisplayVersion = do
-  liftIO . Text.putStrLn $
-    mconcat
+  fromStdoutIOCli
+    $ Text.putStrLn
+    $ mconcat
       [ "cardano-cli "
       , renderVersion version
       , " - "
@@ -125,4 +124,5 @@ helpAll pprefs progn rnames parserInfo = do
       ]
 
 runHelp :: ParserPrefs -> ParserInfo a -> CIO e ()
-runHelp pprefs allParserInfo = liftIO $ helpAll pprefs "cardano-cli" [] allParserInfo
+runHelp pprefs allParserInfo =
+  fromStdoutIOCli $ helpAll pprefs "cardano-cli" [] allParserInfo
