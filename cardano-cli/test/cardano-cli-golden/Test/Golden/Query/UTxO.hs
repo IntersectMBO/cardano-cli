@@ -13,6 +13,7 @@ import Cardano.CLI.EraBased.Query.Run (filteredUTxOsToText)
 import Control.Monad (forM)
 import Data.ByteString (ByteString)
 import Data.Text qualified as Text
+import Data.Word (Word16)
 import GHC.Stack (HasCallStack)
 import System.FilePath ((</>))
 
@@ -116,7 +117,7 @@ mkUtxo
   :: HasCallStack
   => MonadTest m
   => ShelleyBasedEra era
-  -> [(ByteString, Word, L.Coin, TxOutDatum CtxUTxO era)]
+  -> [(ByteString, Word16, L.Coin, TxOutDatum CtxUTxO era)]
   -> m (UTxO era)
 mkUtxo sbe entries = do
   paymentKeyHash <-
