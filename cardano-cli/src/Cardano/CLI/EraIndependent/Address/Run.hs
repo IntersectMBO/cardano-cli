@@ -39,7 +39,6 @@ import Control.Monad (void)
 import Data.ByteString.Char8 qualified as BS
 import Data.Function
 import Data.Maybe (fromMaybe)
-import Data.Text.IO qualified as Text
 import Vary (Vary)
 import Vary qualified
 
@@ -213,9 +212,7 @@ runAddressBuildCmd paymentVerifier mbStakeVerifier nw mOutFp = do
 
       return $ serialiseAddress . makeShelleyAddress nw payCred $ stakeAddressReference
 
-  case mOutFp of
-    Just fp -> fromEitherIOCli @(FileError ()) $ writeTextFile fp outText
-    Nothing -> liftIO $ Text.putStr outText
+  fromEitherIOCli @(FileError ()) $ writeTextOutput mOutFp outText
 
 makeStakeAddressRef
   :: StakeIdentifier

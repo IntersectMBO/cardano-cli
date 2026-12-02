@@ -1372,6 +1372,4 @@ writeOutput
   -> Text
   -> CIO e ()
 writeOutput mOutput t =
-  case mOutput of
-    Just fp -> fromEitherIOCli @(FileError ()) $ writeTextFile fp t
-    Nothing -> liftIO $ Text.putStr t
+  fromEitherIOCli @(FileError ()) $ writeTextOutput mOutput t
