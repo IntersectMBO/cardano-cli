@@ -185,7 +185,7 @@ runGovernanceCommitteeKeyHash
                 ]
           fromEitherIOCli $ readFileTextEnvelopeAnyOf asTypes vkeyPath
 
-    liftIO $ BS.putStrLn (renderKeyHash vkey)
+    fromStdoutIOCli $ BS.putStrLn (renderKeyHash vkey)
    where
     renderKeyHash :: SomeCommitteeKey -> ByteString
     renderKeyHash = \case

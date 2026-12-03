@@ -33,7 +33,8 @@ runLogEpochStateCmd
     } = do
     LBS.appendFile outputFilePath ""
 
-    configDir <- takeDirectory <$> makeAbsolute (unFile configurationFile)
+    configDir <-
+      takeDirectory <$> makeAbsolute (unFile configurationFile)
     let fs = SomeHasFS (ioHasFS (MountPoint configDir))
 
     result <-
@@ -54,4 +55,6 @@ runLogEpochStateCmd
 
     case result of
       Right _ -> pure ()
-      Left e -> IO.hPutStrLn IO.stderr $ "Error: " <> show e
+      Left e ->
+        IO.hPutStrLn IO.stderr $
+          "Error: " <> show e

@@ -14,7 +14,10 @@ import Cardano.CLI.Compatible.Exception
   , fromStdoutIOCli
   , runIO
   )
-import Cardano.CLI.Type.Key (VerificationKeyTextOrFile (..), readVerificationKeyTextOrFileAnyOf)
+import Cardano.CLI.Type.Key
+  ( VerificationKeyTextOrFile (..)
+  , readVerificationKeyTextOrFileAnyOf
+  )
 
 import RIO (RIO, runRIO)
 
@@ -23,9 +26,13 @@ import Control.Monad (forM_)
 import Control.Monad.Trans.Except (ExceptT (..))
 import Data.ByteString.Char8 qualified as BS
 import Data.List (isInfixOf)
+import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
+import System.IO qualified as IO
+import System.Info qualified as Info
+import System.Process qualified as Process
 
-import Test.Cardano.CLI.Util (watchdogProp)
+import Test.Cardano.CLI.Util (execCardanoCLI, execDetailCardanoCLI, watchdogProp)
 
 import Hedgehog (Property, (===))
 import Hedgehog qualified as H
@@ -123,6 +130,69 @@ hprop_run_io_typed_error = watchdogProp . propertyOnce $ do
       H.assertWith (Exception.displayException err) ("fromExceptTCli, called at" `isInfixOf`)
     Right () -> H.failure
 
+hprop_run_io_broken_stdout :: Property
+hprop_run_io_broken_stdout = watchdogProp . propertyOnce $ do
+  if Info.os == "mingw32"
+    then H.success
+    else do
+      cli <- H.binFlex "cardano-cli" "CARDANO_CLI"
+      forM_ [["version"], ["help"], ["key", "generate-mnemonic", "--size", "12"]] $ \args -> do
+        H.note_ (unwords args)
+        (exitCode, stderr) <- H.evalIO $
+          Exception.bracket Process.createPipe closePipe $ \(reader, writer) -> do
+            -- Close the reader before starting the command so the first write fails.
+            IO.hClose reader
+            runWithStdout cli args writer
+        exitCode === ExitSuccess
+        stderr === ""
+ where
+  closePipe (reader, writer) = IO.hClose reader `Exception.finally` IO.hClose writer
+
+hprop_run_io_full_stdout :: Property
+hprop_run_io_full_stdout = watchdogProp . propertyOnce $ do
+  if Info.os /= "linux"
+    then H.success
+    else do
+      cli <- H.binFlex "cardano-cli" "CARDANO_CLI"
+      (exitCode, stderr) <-
+        H.evalIO
+          $ IO.withFile "/dev/full" IO.WriteMode
+          $ runWithStdout cli ["version"]
+      exitCode === ExitFailure 1
+      H.assertWith stderr ("Command failed:" `isInfixOf`)
+      H.assertWith stderr ("<stdout>" `isInfixOf`)
+      H.assertWith stderr ("fromStdoutIOCli, called at" `isInfixOf`)
+
+hprop_run_io_large_broken_stdout :: Property
+hprop_run_io_large_broken_stdout = watchdogProp . propertyOnce $ do
+  if Info.os == "mingw32"
+    then H.success
+    else do
+      writer <- H.binFlex "cardano-cli-test-stdout" "CARDANO_CLI_TEST_STDOUT"
+      (exitCode, stderr) <- H.evalIO $
+        Exception.bracket Process.createPipe closePipe $ \(reader, output) -> do
+          IO.hClose reader
+          runWithStdout writer [] output
+      exitCode === ExitSuccess
+      stderr === ""
+ where
+  closePipe (reader, writer) = IO.hClose reader `Exception.finally` IO.hClose writer
+
+runWithStdout :: FilePath -> [String] -> IO.Handle -> IO (ExitCode, String)
+runWithStdout cli args output =
+  Process.withCreateProcess
+    (Process.proc cli args)
+      { Process.std_in = Process.NoStream
+      , Process.std_out = Process.UseHandle output
+      , Process.std_err = Process.CreatePipe
+      }
+    $ \_ _ mStderr process -> case mStderr of
+      Nothing -> fail "Expected a pipe for the command's stderr"
+      Just stderr -> do
+        message <- BS.hGetContents stderr
+        exitCode <- Process.waitForProcess process
+        pure (exitCode, BS.unpack message)
+
 hprop_run_io_missing_key_includes_call_stack :: Property
 hprop_run_io_missing_key_includes_call_stack = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
   let path = tempDir </> "missing.vkey"
@@ -148,3 +218,71 @@ hprop_run_io_missing_byron_tx_includes_call_stack = watchdogProp . propertyOnce 
       H.assertWith message (path `isInfixOf`)
       H.assertWith message ("readByronTx, called at" `isInfixOf`)
     _ -> H.failure
+
+hprop_run_io_missing_input :: Property
+hprop_run_io_missing_input = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "missing.data"
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI ["hash", "anchor-data", "--file-binary", path]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("Command failed: hash anchor-data" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("readFileCli, called at" `isInfixOf`)
+
+hprop_run_io_missing_key :: Property
+hprop_run_io_missing_key = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "missing.vkey"
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI ["address", "key-hash", "--payment-verification-key-file", path]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("Command failed: address key-hash" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("runAddressKeyHashCmd, called at" `isInfixOf`)
+
+hprop_run_io_failed_output :: Property
+hprop_run_io_failed_output = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "missing" </> "key.hash"
+      vkey = tempDir </> "payment.vkey"
+      skey = tempDir </> "payment.skey"
+  H.noteM_ $
+    execCardanoCLI
+      [ "address"
+      , "key-gen"
+      , "--verification-key-file"
+      , vkey
+      , "--signing-key-file"
+      , skey
+      ]
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI
+      [ "address"
+      , "key-hash"
+      , "--payment-verification-key-file"
+      , vkey
+      , "--out-file"
+      , path
+      ]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("Command failed: address key-hash" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("fromEitherIOCli, called at" `isInfixOf`)
+
+hprop_run_io_failed_directory :: Property
+hprop_run_io_failed_directory = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+  let path = tempDir </> "genesis"
+  H.evalIO $ writeFile path "already a file"
+  (exitCode, _, stderr) <-
+    execDetailCardanoCLI
+      [ "conway"
+      , "genesis"
+      , "create"
+      , "--testnet-magic"
+      , "42"
+      , "--genesis-dir"
+      , path
+      ]
+  exitCode === ExitFailure 1
+  H.assertWith stderr ("genesis create" `isInfixOf`)
+  H.assertWith stderr ("Command failed:" `isInfixOf`)
+  H.assertWith stderr (path `isInfixOf`)
+  H.assertWith stderr ("createDirectoryIfMissingCli, called at" `isInfixOf`)

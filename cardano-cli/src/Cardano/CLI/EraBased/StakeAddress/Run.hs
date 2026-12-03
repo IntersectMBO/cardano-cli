@@ -176,7 +176,7 @@ runStakeAddressKeyHashCmd stakeVerKeyOrFile mOutputFp = do
 
   case mOutputFp of
     Just fp -> fromEitherIOCli @(FileError ()) $ writeByteStringFile fp hexKeyHash
-    Nothing -> liftIO $ BS.putStrLn hexKeyHash
+    Nothing -> fromStdoutIOCli $ BS.putStrLn hexKeyHash
 
 runStakeAddressBuildCmd
   :: ()
@@ -190,7 +190,7 @@ runStakeAddressBuildCmd stakeVerifier network mOutputFp = do
   let stakeAddrText = serialiseAddress stakeAddr
   case mOutputFp of
     Just fp -> fromEitherIOCli @(FileError ()) $ writeTextFile fp stakeAddrText
-    Nothing -> liftIO $ Text.putStrLn stakeAddrText
+    Nothing -> fromStdoutIOCli $ Text.putStrLn stakeAddrText
 
 runStakeAddressRegistrationCertificateCmd
   :: forall era e

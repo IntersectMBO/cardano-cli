@@ -71,5 +71,8 @@ runAddressInfoCmd addrTxt mOutputFp = do
           }
 
   case mOutputFp of
-    Just fp -> fromEitherIOCli @(FileError ()) . writeLazyByteStringFile fp $ encodePretty addrInfo
-    Nothing -> liftIO $ LBS.putStrLn $ encodePretty addrInfo
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeLazyByteStringFile fp $ encodePretty addrInfo
+    Nothing ->
+      fromStdoutIOCli
+        $ LBS.putStrLn
+        $ encodePretty addrInfo

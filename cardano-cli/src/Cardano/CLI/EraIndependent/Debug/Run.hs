@@ -8,8 +8,6 @@ module Cardano.CLI.EraIndependent.Debug.Run
   )
 where
 
-import Cardano.Api
-
 import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.EraIndependent.Debug.CertificateView.Run (runCertificateViewCmd)
 import Cardano.CLI.EraIndependent.Debug.CheckNodeConfiguration.Run (runCheckNodeConfig)
@@ -21,6 +19,6 @@ import Cardano.CLI.Type.Error.DebugCmdError
 runDebugCmds :: DebugCmds -> CIO e ()
 runDebugCmds = \case
   DebugCheckNodeConfigurationCmd cmd -> runCheckNodeConfig cmd
-  DebugLogEpochStateCmd cmd -> liftIO $ runLogEpochStateCmd cmd
+  DebugLogEpochStateCmd cmd -> runIO $ runLogEpochStateCmd cmd
   DebugTransactionViewCmd cmd -> runTransactionViewCmd cmd
   DebugCertificateViewCmd cmd -> runCertificateViewCmd cmd
