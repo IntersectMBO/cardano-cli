@@ -106,14 +106,14 @@ runTransactionCmds = \case
   Cmd.TransactionBuildRawCmd args ->
     runTransactionBuildRawCmd args
   Cmd.TransactionSignCmd args -> fromExceptTCli $ runTransactionSignCmd args
-  Cmd.TransactionSubmitCmd args -> fromExceptTCli $ runTransactionSubmitCmd args
+  Cmd.TransactionSubmitCmd args -> runTransactionSubmitCmd args
   Cmd.TransactionCalculateMinFeeCmd args ->
     runTransactionCalculateMinFeeCmd args
   Cmd.TransactionCalculateMinValueCmd args ->
     runTransactionCalculateMinValueCmd args
-  Cmd.TransactionCalculatePlutusScriptCostCmd args -> fromExceptTCli $ runTransactionCalculatePlutusScriptCostCmd args
-  Cmd.TransactionHashScriptDataCmd args -> fromExceptTCli $ runTransactionHashScriptDataCmd args
-  Cmd.TransactionTxIdCmd args -> fromExceptTCli $ runTransactionTxIdCmd args
+  Cmd.TransactionCalculatePlutusScriptCostCmd args -> runTransactionCalculatePlutusScriptCostCmd args
+  Cmd.TransactionHashScriptDataCmd args -> runTransactionHashScriptDataCmd args
+  Cmd.TransactionTxIdCmd args -> runTransactionTxIdCmd args
   Cmd.TransactionPolicyIdCmd args ->
     runTransactionPolicyIdCmd args
   Cmd.TransactionWitnessCmd args -> fromExceptTCli $ runTransactionWitnessCmd args
@@ -309,35 +309,34 @@ runTransactionBuildCmd
 
     -- We need to construct the txBodycontent outside of runTxBuild
     (balancedTxBody@(Exp.UnsignedTx tx), txBodyContent) <-
-      fromExceptTCli $
-        runTxBuild
-          nodeSocketPath
-          networkId
-          mScriptValidity
-          txinsAndMaybeScriptWits
-          allReferenceInputs
-          filteredTxinsc
-          mReturnCollateral
-          mTotalCollateral
-          txOuts
-          changeAddresses
-          (mintedMultiAsset, mintingWitnesses)
-          mValidityLowerBound
-          mValidityUpperBound
-          certsAndMaybeScriptWits
-          withdrawalsAndMaybeScriptWits
-          directDeposits
-          accountBalanceIntervals
-          startingAccountBalanceIntervals
-          guardRequirements
-          txAuxScripts
-          txMetadata
-          mOverrideWitnesses
-          votingProceduresAndMaybeScriptWits
-          proposals
-          mCurrenTreasuryValue
-          mTreasuryDonation
-          supplementalDatums
+      runTxBuild
+        nodeSocketPath
+        networkId
+        mScriptValidity
+        txinsAndMaybeScriptWits
+        allReferenceInputs
+        filteredTxinsc
+        mReturnCollateral
+        mTotalCollateral
+        txOuts
+        changeAddresses
+        (mintedMultiAsset, mintingWitnesses)
+        mValidityLowerBound
+        mValidityUpperBound
+        certsAndMaybeScriptWits
+        withdrawalsAndMaybeScriptWits
+        directDeposits
+        accountBalanceIntervals
+        startingAccountBalanceIntervals
+        guardRequirements
+        txAuxScripts
+        txMetadata
+        mOverrideWitnesses
+        votingProceduresAndMaybeScriptWits
+        proposals
+        mCurrenTreasuryValue
+        mTreasuryDonation
+        supplementalDatums
 
     -- TODO: Calculating the script cost should live as a different command.
     -- Why? Because then we can simply read a txbody and figure out
@@ -345,7 +344,7 @@ runTransactionBuildCmd
     case buildOutputOptions of
       OutputScriptCostOnly fp -> do
         -- Warn that the parameter is deprecated to stderr
-        liftIO $
+        runIO $
           IO.hPutStrLn
             IO.stderr
             ( "Warning: The `--calculate-plutus-script-cost` parameter is deprecated and will be "
@@ -380,7 +379,9 @@ runTransactionBuildCmd
               executionUnitPrices
               scriptHashes
               scriptExecUnitsMap
-        fromEitherIOCli @(FileError ()) . writeLazyByteStringFile fp $ encodePretty scriptCostOutput
+        fromEitherIOCli @(FileError ())
+          $ writeLazyByteStringFile fp
+          $ encodePretty scriptCostOutput
       OutputTxBodyOnly fpath -> do
         let noWitTx = ShelleyTx (convert eon) $ obtainCommonConstraints (Exp.useEra @era) tx
         fromEitherCli $ validateCanonicalSubTransactions isCborOutCanonical eon noWitTx
@@ -1013,9 +1014,8 @@ constructTxBodyContent
       Exp.DijkstraEra -> Exp.setTxSignedSubTransactions subTxs
 
 runTxBuild
-  :: forall era
+  :: forall era e
    . Exp.IsEra era
-  => HasCallStack
   => SocketPath
   -> NetworkId
   -> Maybe ScriptValidity
@@ -1059,7 +1059,7 @@ runTxBuild
   -- ^ The current treasury value and the donation.
   -> Map.Map DataHash (L.Data (Exp.LedgerEra era))
   -- ^ Supplemental datums
-  -> ExceptT TxCmdError IO (Exp.UnsignedTx (Exp.LedgerEra era), Exp.TxBodyContent (Exp.LedgerEra era))
+  -> CIO e (Exp.UnsignedTx (Exp.LedgerEra era), Exp.TxBodyContent (Exp.LedgerEra era))
 runTxBuild
   socketPath
   networkId
@@ -1115,25 +1115,25 @@ runTxBuild
               }
 
       AnyCardanoEra nodeEra <-
-        lift (executeLocalStateQueryExpr localNodeConnInfo Consensus.VolatileTip queryCurrentEra)
-          & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
-          & onLeft (left . TxCmdQueryConvenienceError . QceUnsupportedNtcVersion)
+        runIO (executeLocalStateQueryExpr localNodeConnInfo Consensus.VolatileTip queryCurrentEra)
+          >>= fromEitherCli . first (TxCmdQueryConvenienceError . AcqFailure)
+          >>= fromEitherCli . first (TxCmdQueryConvenienceError . QceUnsupportedNtcVersion)
 
       Refl <-
         testEquality era nodeEra
-          & hoistMaybe (TxCmdTxNodeEraMismatchError $ NodeEraMismatchError era nodeEra)
+          & fromMaybeCli (TxCmdTxNodeEraMismatchError $ NodeEraMismatchError era nodeEra)
 
       let certsToQuery = obtainCommonConstraints (Exp.useEra @era) (fst <$> certsAndMaybeScriptWits)
       (txEraUtxo, pparams, eraHistory, systemStart, stakePools, stakeDelegDeposits, _, _) <-
-        lift
+        runIO
           ( executeLocalStateQueryExpr localNodeConnInfo Consensus.VolatileTip $
               queryStateForBalancedTx nodeEra allTxInputs certsToQuery
           )
-          & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
-          & onLeft (left . TxCmdQueryConvenienceError)
+          >>= fromEitherCli . first (TxCmdQueryConvenienceError . AcqFailure)
+          >>= fromEitherCli . first TxCmdQueryConvenienceError
 
       txBodyContent <-
-        hoistEither $
+        fromEitherCli $
           constructTxBodyContent
             []
             mScriptValidity
@@ -1162,20 +1162,17 @@ runTxBuild
             mTreasuryDonation
             suppDatums
 
-      firstExceptT TxCmdTxInsDoNotExist
-        . hoistEither
-        $ txInsExistInUTxO allTxInputs txEraUtxo
-      firstExceptT TxCmdQueryNotScriptLocked
-        . hoistEither
-        $ notScriptLockedTxIns txinsc txEraUtxo
+      fromEitherCli . first TxCmdTxInsDoNotExist $
+        txInsExistInUTxO allTxInputs txEraUtxo
+      fromEitherCli . first TxCmdQueryNotScriptLocked $
+        notScriptLockedTxIns txinsc txEraUtxo
       let ledgerUTxO = Api.toLedgerUTxO (convert Exp.useEra) txEraUtxo
       cAddr <-
-        pure (anyAddressInEra era changeAddr)
-          & onLeft (error $ "runTxBuild: Byron address used: " <> show changeAddr) -- should this throw instead?
+        either (error $ "runTxBuild: Byron address used: " <> show changeAddr) pure $
+          anyAddressInEra era changeAddr -- should this throw instead?
       r@(unsignedTx, _) <-
-        firstExceptT (TxCmdBalanceTxBody . AnyTxBodyErrorAutoBalance)
-          . hoistEither
-          $ Exp.makeTransactionBodyAutoBalance
+        fromEitherCli . first (TxCmdBalanceTxBody . AnyTxBodyErrorAutoBalance) $
+          Exp.makeTransactionBodyAutoBalance
             systemStart
             (toLedgerEpochInfo eraHistory)
             (Exp.obtainCommonConstraints (Exp.useEra @era) $ unLedgerProtocolParameters pparams)
@@ -1187,20 +1184,19 @@ runTxBuild
             mOverrideWits
       -- Check to see if we lost any scripts during balancing
       scriptWitnessesBeforeBalance <-
-        firstExceptT TxCmdCBORDecodeError
-          $ hoistEither
-          $ Exp.extractAllIndexedPlutusScriptWitnesses Exp.useEra txBodyContent
+        fromEitherCli . first TxCmdCBORDecodeError $
+          Exp.extractAllIndexedPlutusScriptWitnesses Exp.useEra txBodyContent
       scriptWitnessesAfterBalance <-
-        hoistEither . first TxCmdCBORDecodeError $
+        fromEitherCli . first TxCmdCBORDecodeError $
           Exp.extractAllIndexedPlutusScriptWitnesses Exp.useEra (snd r)
       when
         ( length scriptWitnessesBeforeBalance
             /= length scriptWitnessesAfterBalance
         )
-        $ left
+        $ throwCliError
         $ LostScriptWitnesses scriptWitnessesBeforeBalance scriptWitnessesAfterBalance
 
-      liftIO . IO.hPutStrLn IO.stderr . docToString $
+      runIO . IO.hPutStrLn IO.stderr . docToString $
         "Estimated transaction fee:" <+> pretty (Exp.getUnsignedTxFee unsignedTx)
 
       return r
@@ -1292,30 +1288,32 @@ runTransactionSignCmd
 runTransactionSubmitCmd
   :: ()
   => Cmd.TransactionSubmitCmdArgs
-  -> ExceptT TxCmdError IO ()
+  -> CIO e ()
 runTransactionSubmitCmd
   Cmd.TransactionSubmitCmdArgs
     { nodeConnInfo
     , txFile
     } = do
-    txFileOrPipe <- liftIO $ fileOrPipe txFile
+    txFileOrPipe <- runIO $ fileOrPipe txFile
     InAnyShelleyBasedEra era tx@(ShelleyTx _ ledgerTx) <-
-      lift (readFileTx txFileOrPipe) & onLeft (left . TxCmdTextEnvError)
+      runIO (readFileTx txFileOrPipe) >>= fromEitherCli . first TxCmdTextEnvError
     let txInMode = TxInMode era tx
-    res <- liftIO $ submitTxToNodeLocal nodeConnInfo txInMode
+    res <- runIO $ submitTxToNodeLocal nodeConnInfo txInMode
     case res of
-      TxSubmitSuccess -> liftIO $ do
-        Text.hPutStrLn IO.stderr "Transaction successfully submitted. Transaction hash is:"
-        LBS.putStrLn
+      TxSubmitSuccess -> do
+        runIO $
+          Text.hPutStrLn IO.stderr "Transaction successfully submitted. Transaction hash is:"
+        fromStdoutIOCli
+          $ LBS.putStrLn
           $ Aeson.encode
           $ TxSubmissionResult
           $ shelleyBasedEraConstraints era
           $ getTxIdShelley era (ledgerTx ^. L.bodyTxL)
       TxSubmitFail reason ->
         case reason of
-          TxValidationErrorInCardanoMode err -> left . TxCmdTxSubmitError . Text.pack $ show err
-          TxValidationEraMismatch mismatchErr -> left $ TxCmdTxSubmitErrorEraMismatch mismatchErr
-      TxSubmitError err -> left . TxCmdTxSubmitError . Text.pack $ show err
+          TxValidationErrorInCardanoMode err -> throwCliError . TxCmdTxSubmitError . Text.pack $ show err
+          TxValidationEraMismatch mismatchErr -> throwCliError $ TxCmdTxSubmitErrorEraMismatch mismatchErr
+      TxSubmitError err -> throwCliError . TxCmdTxSubmitError . Text.pack $ show err
 
 -- ----------------------------------------------------------------------------
 -- Transaction fee calculation
@@ -1374,7 +1372,9 @@ runTransactionCalculateMinFeeCmd
             . Vary.on
               ( \FormatJson -> case outFile of
                   Nothing ->
-                    liftIO $ LBS.putStrLn $ Json.encodeJson content
+                    fromStdoutIOCli
+                      $ LBS.putStrLn
+                      $ Json.encodeJson content
                   Just file ->
                     fromEitherIOCli @(FileError ())
                       $ writeLazyByteStringFile file
@@ -1382,15 +1382,16 @@ runTransactionCalculateMinFeeCmd
               )
             . Vary.on
               ( \FormatText -> case outFile of
-                  Nothing ->
-                    liftIO $ Text.putStrLn textToWrite
+                  Nothing -> fromStdoutIOCli $ Text.putStrLn textToWrite
                   Just file ->
                     fromEitherIOCli @(FileError ()) $ writeTextFile file textToWrite
               )
             . Vary.on
               ( \FormatYaml -> case outFile of
                   Nothing ->
-                    liftIO $ LBS.putStrLn $ Json.encodeYaml content
+                    fromStdoutIOCli
+                      $ LBS.putStrLn
+                      $ Json.encodeYaml content
                   Just file ->
                     fromEitherIOCli @(FileError ())
                       $ writeLazyByteStringFile file
@@ -1463,19 +1464,19 @@ runTransactionCalculateMinValueCmd
       obtainCommonConstraints era $ toTxOutInShelleyBasedEra txOut
 
     let minValue = Exp.calculateMinimumUTxO pp out
-    liftIO . IO.print $ minValue
+    fromStdoutIOCli $ IO.print minValue
 
 runTransactionCalculatePlutusScriptCostCmd
-  :: Cmd.TransactionCalculatePlutusScriptCostCmdArgs era -> ExceptT TxCmdError IO ()
+  :: Cmd.TransactionCalculatePlutusScriptCostCmdArgs era -> CIO e ()
 runTransactionCalculatePlutusScriptCostCmd
   Cmd.TransactionCalculatePlutusScriptCostCmdArgs
     { nodeContextInfoSource
     , txFileIn
     , outputFile
     } = do
-    txFileOrPipeIn <- liftIO $ fileOrPipe txFileIn
+    txFileOrPipeIn <- runIO $ fileOrPipe txFileIn
     InAnyShelleyBasedEra txEra tx@(ShelleyTx sbe ledgerTx) <-
-      liftIO (readFileTx txFileOrPipeIn) & onLeft (left . TxCmdTextEnvError)
+      runIO (readFileTx txFileOrPipeIn) >>= fromEitherCli . first TxCmdTextEnvError
 
     let relevantTxIns :: Set TxIn
         relevantTxIns = Set.map fromShelleyTxIn $ shelleyBasedEraConstraints sbe (ledgerTx ^. bodyTxL . allInputsTxBodyF)
@@ -1484,7 +1485,7 @@ runTransactionCalculatePlutusScriptCostCmd
       case nodeContextInfoSource of
         NodeConnectionInfo nodeConnInfo -> do
           checkNodeNetworkId nodeConnInfo
-          lift
+          runIO
             ( executeLocalStateQueryExpr nodeConnInfo Consensus.VolatileTip $ do
                 eCurrentEra <- queryCurrentEra
                 eSystemStart <- querySystemStart
@@ -1499,8 +1500,8 @@ runTransactionCalculatePlutusScriptCostCmd
                   pp <- first QueryEraMismatch =<< first QceUnsupportedNtcVersion ePp
                   return (currentEra, systemStart, eraHistory, utxo, LedgerProtocolParameters pp)
             )
-            & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
-            & onLeft (left . TxCmdQueryConvenienceError)
+            >>= fromEitherCli . first (TxCmdQueryConvenienceError . AcqFailure)
+            >>= fromEitherCli . first TxCmdQueryConvenienceError
         ProvidedTransactionContextInfo
           ( TransactionContext
               { systemStartSource
@@ -1510,23 +1511,24 @@ runTransactionCalculatePlutusScriptCostCmd
               , protocolParamsFile
               }
             ) -> do
-            era <- hoistEither $ first TxCmdDeprecatedEra $ Exp.sbeToEra sbe
-            buildTransactionContext
-              era
-              systemStartSource
-              mustExtendSafeZone
-              eraHistoryFile
-              utxoFile
-              protocolParamsFile
+            era <- fromEitherCli $ first TxCmdDeprecatedEra $ Exp.sbeToEra sbe
+            fromExceptTCli $
+              buildTransactionContext
+                era
+                systemStartSource
+                mustExtendSafeZone
+                eraHistoryFile
+                utxoFile
+                protocolParamsFile
 
     Refl <-
       testEquality nodeEra (convert txEra)
-        & hoistMaybe
+        & fromMaybeCli
           ( TxCmdTxSubmitErrorEraMismatch $
               EraMismatch{ledgerEraName = docToText $ pretty nodeEra, otherEraName = docToText $ pretty txEra}
           )
 
-    aeo <- forEraMaybeEon nodeEra & hoistMaybe (TxCmdAlonzoEraOnwardsRequired nodeEra)
+    aeo <- forEraMaybeEon nodeEra & fromMaybeCli (TxCmdAlonzoEraOnwardsRequired nodeEra)
     calculatePlutusScriptsCosts aeo systemStart eraHistory pparams txEraUtxo tx
    where
     calculatePlutusScriptsCosts
@@ -1536,14 +1538,14 @@ runTransactionCalculatePlutusScriptCostCmd
       -> LedgerProtocolParameters era
       -> UTxO era
       -> Tx era
-      -> ExceptT TxCmdError IO ()
+      -> CIO e ()
     calculatePlutusScriptsCosts aeo systemStart eraHistory pparams txEraUtxo tx@(ShelleyTx sbe ledgerTx) = do
       let era' = toCardanoEra aeo
 
       let scriptHashes = collectPlutusScriptHashes aeo tx txEraUtxo
 
       executionUnitPrices <-
-        pure (getExecutionUnitPrices era' pparams) & onNothing (left TxCmdPParamExecutionUnitsNotAvailable)
+        fromMaybeCli TxCmdPParamExecutionUnitsNotAvailable $ getExecutionUnitPrices era' pparams
 
       let scriptExecUnitsMap =
             evaluateTransactionExecutionUnitsShelley
@@ -1555,14 +1557,18 @@ runTransactionCalculatePlutusScriptCostCmd
               ledgerTx
 
       scriptCostOutput <-
-        firstExceptT TxCmdPlutusScriptCostErr
-          $ hoistEither
-          $ renderScriptCostsWithScriptHashesMap
+        fromEitherCli . first TxCmdPlutusScriptCostErr $
+          renderScriptCostsWithScriptHashesMap
             executionUnitPrices
             scriptHashes
             scriptExecUnitsMap
-      firstExceptT TxCmdWriteFileError . newExceptT $
-        writeLazyByteStringOutput outputFile (encodePretty scriptCostOutput)
+      case outputFile of
+        Just file ->
+          fromEitherIOCli . fmap (first TxCmdWriteFileError)
+            $ writeLazyByteStringFile file
+            $ encodePretty scriptCostOutput
+        Nothing ->
+          fromStdoutIOCli $ LBS.putStr (encodePretty scriptCostOutput)
 
 buildTransactionContext
   :: Exp.Era era
@@ -1611,7 +1617,7 @@ runTransactionPolicyIdCmd
   Cmd.TransactionPolicyIdCmdArgs
     { scriptFile
     } =
-    liftIO . Text.putStrLn . serialiseToRawBytesHexText =<< readAnyScriptHash scriptFile
+    fromStdoutIOCli . Text.putStrLn . serialiseToRawBytesHexText =<< readAnyScriptHash scriptFile
 
 -- ----------------------------------------------------------------------------
 -- Other misc small commands
@@ -1620,18 +1626,20 @@ runTransactionPolicyIdCmd
 runTransactionHashScriptDataCmd
   :: ()
   => Cmd.TransactionHashScriptDataCmdArgs
-  -> ExceptT TxCmdError IO ()
+  -> CIO e ()
 runTransactionHashScriptDataCmd
   Cmd.TransactionHashScriptDataCmdArgs
     { scriptDataOrFile
     } = do
-    d <- firstExceptT TxCmdScriptDataError $ readScriptDataOrFile scriptDataOrFile
-    liftIO $ BS.putStrLn $ serialiseToRawBytesHex (hashScriptDataBytes d)
+    d <- fromExceptTCli $ firstExceptT TxCmdScriptDataError $ readScriptDataOrFile scriptDataOrFile
+    fromStdoutIOCli
+      $ BS.putStrLn
+      $ serialiseToRawBytesHex (hashScriptDataBytes d)
 
 runTransactionTxIdCmd
   :: ()
   => Cmd.TransactionTxIdCmdArgs
-  -> ExceptT TxCmdError IO ()
+  -> CIO e ()
 runTransactionTxIdCmd
   Cmd.TransactionTxIdCmdArgs
     { inputTxBodyOrTxFile
@@ -1640,18 +1648,18 @@ runTransactionTxIdCmd
     txId <-
       case inputTxBodyOrTxFile of
         InputTxBodyFile (File txbodyFilePath) -> do
-          txbodyFile <- liftIO $ fileOrPipe txbodyFilePath
+          txbodyFile <- runIO $ fileOrPipe txbodyFilePath
           IncompleteTxBody sbe (Exp.UnsignedTx ledgerTx) <-
-            firstExceptT TxCmdTextEnvError . newExceptT $
+            fromEitherIOCli . fmap (first TxCmdTextEnvError) $
               readFileTxBody txbodyFile
           return $ shelleyBasedEraConstraints sbe $ getTxIdShelley sbe (ledgerTx ^. L.bodyTxL)
         InputTxFile (File txFilePath) -> do
-          txFile <- liftIO $ fileOrPipe txFilePath
+          txFile <- runIO $ fileOrPipe txFilePath
           InAnyShelleyBasedEra era (ShelleyTx _ ledgerTx) <-
-            lift (readFileTx txFile) & onLeft (left . TxCmdTextEnvError)
+            runIO (readFileTx txFile) >>= fromEitherCli . first TxCmdTextEnvError
           return $ shelleyBasedEraConstraints era $ getTxIdShelley era (ledgerTx ^. L.bodyTxL)
 
-    liftIO $
+    fromStdoutIOCli $
       outputFormat
         & ( id
               . Vary.on (\FormatJson -> LBS.putStrLn $ Json.encodeJson $ TxSubmissionResult txId)

@@ -123,7 +123,6 @@ import Cardano.Crypto.Hash qualified as Crypto
 import Cardano.Ledger.Api qualified as L
 import Cardano.Ledger.Core qualified as C
 
-import RIO (readFileBinary)
 import Prelude
 
 import Control.Exception (bracket)
@@ -808,12 +807,11 @@ readVoteDelegationTarget voteDelegationTarget =
 
 --- | Read the given file and hashes its content using 'Blake2b_256'
 readShelleyOnwardsGenesisAndHash
-  :: MonadIO m
-  => FilePath
+  :: FilePath
   -- ^ The file to read
-  -> m (Crypto.Hash Crypto.Blake2b_256 BS.ByteString)
+  -> CIO e (Crypto.Hash Crypto.Blake2b_256 BS.ByteString)
 readShelleyOnwardsGenesisAndHash path = do
-  content <- liftIO $ BS.readFile path
+  content <- readFileCli path
   return $ Crypto.hashWith id content
 
 -- | Get the hash from a stake pool key hash source
@@ -844,7 +842,10 @@ getVerificationKeyFromStakePoolVerificationKeySource = \case
       ]
 
 readFileCli :: (HasCallStack, MonadIO m) => FilePath -> m ByteString
-readFileCli = withFrozenCallStack . readFileBinary
+readFileCli path =
+  withFrozenCallStack
+    $ fromEitherIOCli @(FileError ())
+    $ readByteStringFile (File path)
 
 readerFromParsecParser :: P.Parser a -> Opt.ReadM a
 readerFromParsecParser p = Opt.eitherReader (P.runParser p . T.pack)
