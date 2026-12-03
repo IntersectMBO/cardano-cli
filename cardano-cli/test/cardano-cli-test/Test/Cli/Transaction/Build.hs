@@ -9,6 +9,7 @@ import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Ledger (hashToBytes)
 import Cardano.Api.Ledger qualified as L
 
+import Cardano.CLI.Compatible.Exception (CustomCliException (..))
 import Cardano.CLI.EraBased.Script.Guard.Type (TxGuardRequirements (..))
 import Cardano.CLI.EraBased.Transaction.Run (runTxBuild)
 import Cardano.CLI.Type.Common (TxOutChangeAddress (..))
@@ -16,6 +17,9 @@ import Cardano.CLI.Type.Error.TxCmdError (TxCmdError (..))
 import Cardano.Ledger.Coin qualified as L
 import Cardano.Ledger.Core qualified as L
 
+import RIO (runRIO)
+
+import Control.Exception (try)
 import Control.Monad (forM_)
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Base16 qualified as Base16
@@ -25,6 +29,7 @@ import Data.Map qualified as Map
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
 import Data.Time.Clock.POSIX qualified as Time
+import Data.Typeable (cast)
 import Lens.Micro ((&), (.~), (^.), (^?))
 import Lens.Micro.Aeson qualified as Aeson
 import System.Exit (ExitCode (..))
@@ -261,7 +266,7 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
           $ Map.singleton input
           $ TxOut address (lovelaceToTxOutValue ShelleyBasedEraConway amount) TxOutDatumNone ReferenceScriptNone
       build suppliedUtxo deposits treasury =
-        runExceptT $
+        try @CustomCliException . runRIO () $
           runTxBuild @ConwayEra
             [input]
             suppliedUtxo
@@ -305,5 +310,6 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
     body ^. L.currentTreasuryValueTxBodyL === maybe L.SNothing L.SJust treasury
   missingInput <- H.evalIO $ build mempty mempty Nothing
   case missingInput of
-    Left TxCmdTxInsDoNotExist{} -> pure ()
+    Left (CustomCliException err)
+      | Just TxCmdTxInsDoNotExist{} <- cast err -> pure ()
     _ -> H.failure

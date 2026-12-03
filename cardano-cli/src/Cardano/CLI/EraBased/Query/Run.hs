@@ -204,11 +204,13 @@ percentage tolerance a b = Text.pack (printf "%.2f" pc)
 -- | Query the chain tip via the chain sync protocol.
 --
 -- This is a fallback query to support older versions of node to client protocol.
-queryChainTipViaChainSync :: MonadIO m => LocalNodeConnectInfo -> m ChainTip
+queryChainTipViaChainSync :: LocalNodeConnectInfo -> CIO e ChainTip
 queryChainTipViaChainSync localNodeConnInfo = do
-  liftIO . T.hPutStrLn IO.stderr $
-    "Warning: Local header state query unavailable. Falling back to chain sync query"
-  liftIO $ getLocalChainTip localNodeConnInfo
+  runIO $
+    T.hPutStrLn
+      IO.stderr
+      "Warning: Local header state query unavailable. Falling back to chain sync query"
+  runIO $ getLocalChainTip localNodeConnInfo
 
 runQueryTipCmd
   :: ()
@@ -244,7 +246,8 @@ runQueryTipCmd
                 }
 
     mLocalState <- hushM (first QueryCmdAcquireFailure eLocalState) $ \e ->
-      liftIO . LT.hPutStrLn IO.stderr
+      runIO
+        $ LT.hPutStrLn IO.stderr
         $ docToLazyText
         $ "Warning: Local state unavailable: " <> renderQueryCmdError e
 
@@ -264,7 +267,8 @@ runQueryTipCmd
     localStateOutput <- forM mLocalState $ \localState -> do
       case slotToEpoch tipSlotNo (O.eraHistory localState) of
         Left e -> do
-          liftIO . LT.hPutStrLn IO.stderr
+          runIO
+            $ LT.hPutStrLn IO.stderr
             $ docToLazyText
             $ "Warning: Epoch unavailable: " <> renderQueryCmdError (QueryCmdPastHorizon e)
           return $
@@ -289,7 +293,8 @@ runQueryTipCmd
             return $ percentage tolerance tipTimeResult nowSeconds
 
           mSyncProgress <- hushM syncProgressResult $ \e -> do
-            liftIO . LT.hPutStrLn IO.stderr
+            runIO
+              $ LT.hPutStrLn IO.stderr
               $ docToLazyText
               $ "Warning: Sync progress unavailable: " <> renderQueryCmdError e
 
@@ -363,9 +368,9 @@ runQueryKesPeriodInfoCmd
     opCert <-
       fromEitherIOCli $ readFileTextEnvelope nodeOpCertFp
 
-    output <-
-      fromEitherIOCli
-        ( executeLocalStateQueryExpr nodeConnInfo target $ runExceptT $ do
+    (intervalInformation, counterInformation, output) <-
+      fromExceptTCli
+        ( ExceptT $ executeLocalStateQueryExpr nodeConnInfo target $ runExceptT $ do
             AnyCardanoEra cEra <- easyRunQueryCurrentEra
 
             era <- supportedEra cEra
@@ -396,30 +401,32 @@ runQueryKesPeriodInfoCmd
 
             let counterInformation = opCertNodeAndOnDiskCounters onDiskC stateC
 
-            -- Always render diagnostic information
-            liftIO . putStrLn
-              $ docToString
-              $ renderOpCertIntervalInformation (unFile nodeOpCertFp) opCertIntervalInformation
-
-            liftIO . putStrLn
-              $ docToString
-              $ renderOpCertNodeAndOnDiskCounterInformation (unFile nodeOpCertFp) counterInformation
-
             let qKesInfoOutput = createQueryKesPeriodInfoOutput opCertIntervalInformation counterInformation eInfo gParams
 
-            return
-              $ outputFormat
-                & ( id
-                      . Vary.on (\FormatJson -> Json.encodeJson)
-                      . Vary.on (\FormatYaml -> Json.encodeYaml)
-                      $ Vary.exhaustiveCase
-                  )
-              $ qKesInfoOutput
+            let output =
+                  outputFormat
+                    & ( id
+                          . Vary.on (\FormatJson -> Json.encodeJson)
+                          . Vary.on (\FormatYaml -> Json.encodeYaml)
+                          $ Vary.exhaustiveCase
+                      )
+                    $ qKesInfoOutput
+            pure (opCertIntervalInformation, counterInformation, output)
         )
         & fromEitherCIOCli
 
-    fromEitherIOCli @(FileError ()) $
-      writeLazyByteStringOutput mOutFile output
+    -- Always render diagnostic information.
+    fromStdoutIOCli
+      $ putStrLn
+      $ docToString
+      $ renderOpCertIntervalInformation (unFile nodeOpCertFp) intervalInformation
+    fromStdoutIOCli
+      $ putStrLn
+      $ docToString
+      $ renderOpCertNodeAndOnDiskCounterInformation (unFile nodeOpCertFp) counterInformation
+    case mOutFile of
+      Just file -> fromEitherIOCli @(FileError ()) $ writeLazyByteStringFile file output
+      Nothing -> fromStdoutIOCli $ LBS.putStr output
    where
     currentKesPeriod :: ChainTip -> GenesisParameters era -> CurrentKesPeriod
     currentKesPeriod ChainTipAtGenesis _ = CurrentKesPeriod 0
@@ -724,7 +731,9 @@ runQuerySlotNumberCmd
     , Cmd.utcTime
     } = do
     SlotNo slotNo <- fromExceptTCli $ utcTimeToSlotNo nodeConnInfo target utcTime
-    liftIO . putStr $ show slotNo
+    fromStdoutIOCli
+      $ putStr
+      $ show slotNo
 
 runQueryRefScriptSizeCmd
   :: forall e
@@ -1682,8 +1691,8 @@ runQueryFuturePParams
     futurePParams <- fromExceptTCli $ runQuery nodeConnInfo target $ queryFuturePParams eon
 
     when (isNothing futurePParams)
-      $ liftIO . T.hPutStrLn IO.stderr
-      $ "No protocol parameter changes will be enacted at the next epoch boundary."
+      $ runIO
+      $ T.hPutStrLn IO.stderr "No protocol parameter changes will be enacted at the next epoch boundary."
 
     let output =
           outputFormat

@@ -1,6 +1,7 @@
 {-# LANGUAGE GeneralisedNewtypeDeriving #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Cardano.CLI.Byron.Genesis
   ( ByronGenesisError (..)
@@ -16,7 +17,7 @@ where
 import Cardano.Api.Byron (ByronKey, NetworkId, SigningKey (..), toByronRequiresNetworkMagic)
 import Cardano.Api.Byron qualified as Byron
 import Cardano.Api.Error
-import Cardano.Api.IO
+import Cardano.Api.IO (File (..), readByteStringFile, writeLazyByteStringFile, writeSecrets)
 import Cardano.Api.Key
 import Cardano.Api.Monad.Error
 import Cardano.Api.Pretty
@@ -30,6 +31,7 @@ import Cardano.CLI.Type.Common (GenesisFile (..))
 import Cardano.Crypto qualified as Crypto
 import Cardano.Prelude (canonicalDecodePretty, canonicalEncodePretty)
 
+import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
 import Data.ByteString.Lazy qualified as LB
 import Data.List qualified as List
@@ -86,24 +88,25 @@ data GenesisParameters = GenesisParameters
   }
   deriving Show
 
-mkGenesisSpec :: GenesisParameters -> ExceptT ByronGenesisError IO Byron.GenesisSpec
+mkGenesisSpec :: GenesisParameters -> CIO e Byron.GenesisSpec
 mkGenesisSpec gp = do
-  protoParamsRaw <- lift . LB.readFile $ gpProtocolParamsFile gp
+  protoParamsRaw <-
+    LB.fromStrict
+      <$> (fromEitherIOCli @(FileError ()) $ readByteStringFile (File $ gpProtocolParamsFile gp))
 
   protocolParameters <-
-    withExceptT
-      (ProtocolParametersParseFailed (gpProtocolParamsFile gp))
-      $ ExceptT . pure
+    fromEitherCli
+      . first (ProtocolParametersParseFailed (gpProtocolParamsFile gp))
       $ canonicalDecodePretty protoParamsRaw
 
   -- We're relying on the generator to fake AVVM and delegation.
   genesisDelegation <-
-    withExceptT MakeGenesisDelegationError $
-      Byron.mkGenesisDelegation []
+    fromExceptTCli
+      $ firstExceptT MakeGenesisDelegationError
+      $ Byron.mkGenesisDelegation []
 
-  withExceptT GenesisSpecError
-    $ ExceptT . pure
-    $ Byron.mkGenesisSpec
+  fromEitherCli . first GenesisSpecError $
+    Byron.mkGenesisSpec
       (Byron.GenesisAvvmBalances mempty)
       genesisDelegation
       protocolParameters
@@ -128,7 +131,7 @@ mkGenesis
   :: GenesisParameters
   -> CIO e (Byron.GenesisData, Byron.GeneratedSecrets)
 mkGenesis gp = do
-  genesisSpec <- fromExceptTCli $ mkGenesisSpec gp
+  genesisSpec <- mkGenesisSpec gp
 
   fromExceptTCli $
     Byron.generateGenesisData (gpStartTime gp) genesisSpec
@@ -156,48 +159,49 @@ dumpGenesis
   :: NewDirectory
   -> Byron.GenesisData
   -> Byron.GeneratedSecrets
-  -> ExceptT ByronGenesisError IO ()
+  -> CIO e ()
 dumpGenesis (NewDirectory outDir) genesisData gs = do
-  exists <- liftIO $ doesPathExist outDir
+  exists <- runIO $ doesPathExist outDir
   if exists
-    then left $ GenesisOutputDirAlreadyExists outDir
-    else liftIO $ createDirectory outDir
-  liftIO $ LB.writeFile genesisJSONFile (canonicalEncodePretty genesisData)
+    then throwCliError $ GenesisOutputDirAlreadyExists outDir
+    else runIO $ createDirectory outDir
+  fromEitherIOCli @(FileError ()) $
+    writeLazyByteStringFile (File genesisJSONFile) (canonicalEncodePretty genesisData)
 
   dlgCerts <- mapM (findDelegateCert . ByronSigningKey) $ Byron.gsRichSecrets gs
 
-  liftIO $
+  runIO $
     wOut
       "genesis-keys"
       "key"
       serialiseToRawBytes
       (map ByronSigningKey $ Byron.gsDlgIssuersSecrets gs)
-  liftIO $
+  runIO $
     wOut
       "delegate-keys"
       "key"
       serialiseToRawBytes
       (map ByronSigningKey $ Byron.gsRichSecrets gs)
-  liftIO $
+  runIO $
     wOut
       "poor-keys"
       "key"
       serialiseToRawBytes
       (map (ByronSigningKey . Byron.poorSecretToKey) $ Byron.gsPoorSecrets gs)
-  liftIO $ wOut "delegation-cert" "json" serialiseDelegationCert dlgCerts
-  liftIO $ wOut "avvm-secrets" "secret" printFakeAvvmSecrets $ Byron.gsFakeAvvmSecrets gs
+  runIO $ wOut "delegation-cert" "json" serialiseDelegationCert dlgCerts
+  runIO $ wOut "avvm-secrets" "secret" printFakeAvvmSecrets $ Byron.gsFakeAvvmSecrets gs
  where
   dlgCertMap = Byron.unGenesisDelegation $ Byron.gdHeavyDelegation genesisData
 
-  findDelegateCert :: SigningKey ByronKey -> ExceptT ByronGenesisError IO Byron.Certificate
+  findDelegateCert :: SigningKey ByronKey -> CIO e Byron.Certificate
   findDelegateCert bSkey@(ByronSigningKey sk) =
     case List.find (isCertForSK sk) (Map.elems dlgCertMap) of
       Nothing ->
-        left
+        throwCliError
           . NoGenesisDelegationForKey
           . prettyPublicKey
           $ getVerificationKey bSkey
-      Just x -> right x
+      Just x -> pure x
 
   genesisJSONFile :: FilePath
   genesisJSONFile = outDir <> "/genesis.json"

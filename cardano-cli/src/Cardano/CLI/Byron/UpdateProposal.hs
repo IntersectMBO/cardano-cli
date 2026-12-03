@@ -50,9 +50,8 @@ runProposalCreation
   params = do
     sK <- fromExceptTCli $ readByronSigningKey NonLegacyByronKeyFormat sKey
     let proposal = makeByronUpdateProposal nw pVer sVer sysTag insHash sK params
-    fromExceptTCli
-      $ ensureNewFileLBS outputFp
-      $ serialiseToRawBytes proposal
+    ensureNewFileLBS outputFp $
+      serialiseToRawBytes proposal
 
 readByronUpdateProposal :: FilePath -> CIO e ByronUpdateProposal
 readByronUpdateProposal fp = do
@@ -69,5 +68,7 @@ submitByronUpdateProposal
 submitByronUpdateProposal nodeSocketPath network proposalFp = do
   proposal <- readByronUpdateProposal proposalFp
   let genTx = toByronLedgerUpdateProposal proposal
-  liftIO $ traceWith stdoutTracer $ "Update proposal TxId: " ++ condense (txId genTx)
-  fromExceptTCli $ nodeSubmitTx nodeSocketPath network genTx
+  fromStdoutIOCli
+    $ traceWith stdoutTracer
+    $ "Update proposal TxId: " ++ condense (txId genTx)
+  nodeSubmitTx nodeSocketPath network genTx
