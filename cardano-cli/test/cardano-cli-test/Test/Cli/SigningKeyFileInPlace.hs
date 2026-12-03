@@ -33,7 +33,7 @@ import System.PosixCompat.Files (createLink)
 import Test.Cardano.CLI.Aeson (assertEqualModuloDesc)
 import Test.Cardano.CLI.Util
 
-import Hedgehog (MonadTest, Property, assert, evalIO, (===))
+import Hedgehog (MonadTest, Property, evalIO, (===))
 import Hedgehog.Extras qualified as H
 import Hedgehog.Extras.Stock.OS (isWin32)
 
@@ -189,8 +189,8 @@ signingKeyInPlace cmd tempDir = GHC.withFrozenCallStack $ do
 
   -- Windows has no executable permission to keep.
   unless isWin32 $ do
-    isExecutable <- isOwnerExecutable signingKeyFile
-    assert isExecutable
+    permissions <- filePermissions signingKeyFile
+    H.assertWith permissions IO.executable
 
   -- The hard link names the same file, so it holds the new key too.
   signingKey <- H.readFile signingKeyFile
@@ -257,8 +257,8 @@ signingKeyFileReplaced cmd tempDir = GHC.withFrozenCallStack $
            , signingKeyFile
            ]
 
-    isExecutable <- isOwnerExecutable signingKeyFile
-    assert $ not isExecutable
+    permissions <- filePermissions signingKeyFile
+    H.assertWith permissions (not . IO.executable)
 
 -- | Generate a key pair twice, into new files: once with the signing key
 -- given with @--signing-key-file@, and once with @--signing-key-file-in-place@.
@@ -296,7 +296,7 @@ makeOwnerExecutable file = GHC.withFrozenCallStack . evalIO $ do
   permissions <- IO.getPermissions file
   IO.setPermissions file $ IO.setOwnerExecutable True permissions
 
--- | Whether the owner of the file can execute it.
-isOwnerExecutable :: (HasCallStack, MonadIO m, MonadTest m) => FilePath -> m Bool
-isOwnerExecutable file =
-  GHC.withFrozenCallStack . evalIO $ IO.executable <$> IO.getPermissions file
+-- | The permissions that the owner of the file has on it.
+filePermissions :: (HasCallStack, MonadIO m, MonadTest m) => FilePath -> m IO.Permissions
+filePermissions file =
+  GHC.withFrozenCallStack . evalIO $ IO.getPermissions file
