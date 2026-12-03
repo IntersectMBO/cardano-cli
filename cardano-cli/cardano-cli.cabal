@@ -427,6 +427,7 @@ test-suite cardano-cli-test
     Test.Cli.Json
     Test.Cli.Json.Friendly
     Test.Cli.MonadWarning
+    Test.Cli.Orphan
     Test.Cli.Parser
     Test.Cli.Ping
     Test.Cli.Pioneers.Exercise1
@@ -447,6 +448,7 @@ test-suite cardano-cli-test
     Test.Cli.Transaction.Guard
     Test.Cli.Transaction.SubTransaction
     Test.Cli.VerificationKey
+    Test.Gen.Cardano.CLI.StakePool
 
   ghc-options:
     -threaded
