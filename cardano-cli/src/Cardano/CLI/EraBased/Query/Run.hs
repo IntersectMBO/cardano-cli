@@ -1293,24 +1293,24 @@ runQueryStakePoolsCmd
     , Cmd.outputFormat
     , Cmd.mOutFile
     } = do
-    fromEitherIOCli
-      ( executeLocalStateQueryExpr nodeConnInfo target $ runExceptT @QueryCmdError $ do
-          AnyCardanoEra cEra <- easyRunQueryCurrentEra
+    poolIds <-
+      fromExceptTCli
+        ( ExceptT $ executeLocalStateQueryExpr nodeConnInfo target $ runExceptT @QueryCmdError $ do
+            AnyCardanoEra cEra <- easyRunQueryCurrentEra
 
-          era <- supportedEra cEra
-          let sbe = convert era
-          poolIds <- easyRunQuery (queryStakePools sbe)
-
-          fromExceptTCli $ writeStakePools outputFormat mOutFile poolIds
-      )
-      & fromEitherCIOCli
+            era <- supportedEra cEra
+            let sbe = convert era
+            easyRunQuery (queryStakePools sbe)
+        )
+        & fromEitherCIOCli
+    writeStakePools outputFormat mOutFile poolIds
 
 -- TODO: replace with writeFormattedOutput
 writeStakePools
   :: Vary [FormatJson, FormatText, FormatYaml]
   -> Maybe (File () Out)
   -> Set PoolId
-  -> ExceptT QueryCmdError IO ()
+  -> CIO e ()
 writeStakePools format mOutFile stakePools = do
   let output =
         format
@@ -1322,9 +1322,9 @@ writeStakePools format mOutFile stakePools = do
             )
           $ stakePools
 
-  firstExceptT QueryCmdWriteFileError
-    . newExceptT
-    $ writeLazyByteStringOutput mOutFile output
+  case mOutFile of
+    Just file -> fromEitherIOCli $ first QueryCmdWriteFileError <$> writeLazyByteStringFile file output
+    Nothing -> fromStdoutIOCli $ LBS.putStr output
  where
   encodeText =
     LBS.unlines

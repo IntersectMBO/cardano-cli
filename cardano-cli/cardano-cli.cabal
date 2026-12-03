@@ -394,6 +394,7 @@ test-suite cardano-cli-test
     optparse-applicative-fork,
     regex-tdfa,
     resourcet,
+    rio,
     tasty,
     tasty-hedgehog,
     text,
@@ -416,6 +417,7 @@ test-suite cardano-cli-test
     Test.Cli.CreateCardano
     Test.Cli.CreateTestnetData
     Test.Cli.DRepMetadata
+    Test.Cli.Exception
     Test.Cli.FilePermissions
     Test.Cli.Governance.Committee
     Test.Cli.Governance.DRep
