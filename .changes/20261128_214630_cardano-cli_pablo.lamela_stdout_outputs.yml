@@ -1,0 +1,6 @@
+description: Signing keys from `node key-gen-KES`, `node key-gen-VRF` and `node key-gen-BLS` can be written to `/dev/stdout`, and output files given as `-` are written to standard output.
+kind:
+- bugfix
+- feature
+pr: 1514
+project: cardano-cli

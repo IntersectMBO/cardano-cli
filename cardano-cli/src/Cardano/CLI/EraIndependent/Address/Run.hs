@@ -39,7 +39,6 @@ import Control.Monad (void)
 import Data.ByteString.Char8 qualified as BS
 import Data.Function
 import Data.Maybe (fromMaybe)
-import Data.Text.IO qualified as Text
 import Vary (Vary)
 import Vary qualified
 
@@ -177,7 +176,7 @@ runAddressKeyHashCmd vkeyTextOrFile mOutputFp = do
           vkey
 
   case mOutputFp of
-    Just (File fpath) -> liftIO $ BS.writeFile fpath hexKeyHash
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeByteStringFile fp hexKeyHash
     Nothing -> liftIO $ BS.putStrLn hexKeyHash
 
 runAddressBuildCmd
@@ -213,9 +212,7 @@ runAddressBuildCmd paymentVerifier mbStakeVerifier nw mOutFp = do
 
       return $ serialiseAddress . makeShelleyAddress nw payCred $ stakeAddressReference
 
-  case mOutFp of
-    Just (File fpath) -> liftIO $ Text.writeFile fpath outText
-    Nothing -> liftIO $ Text.putStr outText
+  fromEitherIOCli @(FileError ()) $ writeTextOutput mOutFp outText
 
 makeStakeAddressRef
   :: StakeIdentifier
