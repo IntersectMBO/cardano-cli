@@ -362,6 +362,15 @@ library cardano-cli-test-lib
     wai,
     warp,
 
+executable cardano-cli-test-stdout
+  import: project-config
+  hs-source-dirs: test/cardano-cli-test-stdout
+  main-is: Main.hs
+  scope: private
+  build-depends:
+    bytestring,
+    cardano-cli,
+
 test-suite cardano-cli-test
   import: project-config
   hs-source-dirs: test/cardano-cli-test
@@ -392,6 +401,7 @@ test-suite cardano-cli-test
     mmorph,
     monad-control,
     optparse-applicative-fork,
+    process,
     regex-tdfa,
     resourcet,
     rio,
@@ -404,7 +414,10 @@ test-suite cardano-cli-test
     unordered-containers,
     yaml,
 
-  build-tool-depends: tasty-discover:tasty-discover
+  build-tool-depends:
+    cardano-cli:cardano-cli-test-stdout,
+    tasty-discover:tasty-discover,
+
   other-modules:
     Test.Cli.AddCostModels
     Test.Cli.Certificates.GenesisKeyDelegationCertificate
