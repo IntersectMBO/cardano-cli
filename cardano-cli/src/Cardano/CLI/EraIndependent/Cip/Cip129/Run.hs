@@ -1,4 +1,5 @@
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Cardano.CLI.EraIndependent.Cip.Cip129.Run
   ( runCip129
@@ -19,7 +20,6 @@ import Cardano.CLI.Read.DRep
 import Cardano.CLI.Read.GovernanceActionId
 
 import Data.ByteString (ByteString)
-import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BSC
 import Data.Text.Encoding qualified as Text
 import System.IO
@@ -72,6 +72,6 @@ runCip129 (Cip129GovernanceAction inp out) =
 renderOutput :: ByteString -> Output -> CIO e ()
 renderOutput cip129Output out = case out of
   OutputText -> do
-    liftIO $ BSC.hPutStrLn stdout cip129Output
+    fromStdoutIOCli $ BSC.hPutStrLn stdout cip129Output
   OutputFile (File fp) -> do
-    liftIO $ BS.writeFile fp cip129Output
+    fromEitherIOCli @(FileError ()) $ writeByteStringFile (File fp) cip129Output

@@ -1,6 +1,7 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Cardano.CLI.EraIndependent.Address.Info.Run
   ( runAddressInfoCmd
@@ -70,5 +71,8 @@ runAddressInfoCmd addrTxt mOutputFp = do
           }
 
   case mOutputFp of
-    Just (File fpath) -> liftIO $ LBS.writeFile fpath $ encodePretty addrInfo
-    Nothing -> liftIO $ LBS.putStrLn $ encodePretty addrInfo
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeLazyByteStringFile fp $ encodePretty addrInfo
+    Nothing ->
+      fromStdoutIOCli
+        $ LBS.putStrLn
+        $ encodePretty addrInfo

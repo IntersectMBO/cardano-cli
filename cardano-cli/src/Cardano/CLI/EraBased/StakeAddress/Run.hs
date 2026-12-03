@@ -175,8 +175,8 @@ runStakeAddressKeyHashCmd stakeVerKeyOrFile mOutputFp = do
   let hexKeyHash = serialiseToRawBytesHex (verificationKeyHash vkey)
 
   case mOutputFp of
-    Just (File fpath) -> liftIO $ BS.writeFile fpath hexKeyHash
-    Nothing -> liftIO $ BS.putStrLn hexKeyHash
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeByteStringFile fp hexKeyHash
+    Nothing -> fromStdoutIOCli $ BS.putStrLn hexKeyHash
 
 runStakeAddressBuildCmd
   :: ()
@@ -188,10 +188,9 @@ runStakeAddressBuildCmd stakeVerifier network mOutputFp = do
   stakeAddr <-
     getStakeAddressFromVerifier network stakeVerifier
   let stakeAddrText = serialiseAddress stakeAddr
-  liftIO $
-    case mOutputFp of
-      Just (File fpath) -> Text.writeFile fpath stakeAddrText
-      Nothing -> Text.putStrLn stakeAddrText
+  case mOutputFp of
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeTextFile fp stakeAddrText
+    Nothing -> fromStdoutIOCli $ Text.putStrLn stakeAddrText
 
 runStakeAddressRegistrationCertificateCmd
   :: forall era e
