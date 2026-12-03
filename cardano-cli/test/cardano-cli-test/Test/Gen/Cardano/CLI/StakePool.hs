@@ -11,6 +11,7 @@ import Cardano.Api
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Ledger qualified as L
 
+import Cardano.Crypto.Leios (unsafeProveLeiosVerificationKey)
 import Cardano.Ledger.Api.State.Query qualified as L
 import Cardano.Ledger.BaseTypes (Port (..), textToDns)
 import Cardano.Ledger.State qualified as L
@@ -71,7 +72,7 @@ genQueryResultStakePoolState
   => Gen (L.QueryResultStakePoolState (Exp.LedgerEra era))
 genQueryResultStakePoolState = do
   params <- genStakePoolParams @era
-  blsKey <- genOptional $ L.BlsKeyState . toLedgerBlsKey <$> genSigningKey AsBlsKey <*> genEpochNo
+  blsKey <- genOptional $ L.BlsKeyState . unsafeProveLeiosVerificationKey . L.blsPubKey . toLedgerBlsKey <$> genSigningKey AsBlsKey <*> genEpochNo
   delegators <-
     genOptional . Gen.set (Range.linear 0 5) $ toShelleyStakeCredential <$> genStakeCredential
   retiring <- genOptional genEpochNo

@@ -16,6 +16,7 @@ import Cardano.Ledger.Core qualified as L
 import Cardano.Ledger.Dijkstra.TxBody qualified as L
 import Cardano.Ledger.Keys qualified as L
 import Cardano.Ledger.Tools qualified as L
+import Data.Default (def)
 import Cardano.Slotting.EpochInfo qualified as Slotting
 import Cardano.Slotting.Slot qualified as Slotting
 import Cardano.Slotting.Time qualified as Slotting
@@ -469,7 +470,7 @@ hprop_top_level_native_reference_guard_witness_override = watchdogProp . propert
         body
         address
         (Just 3)
-  H.assert $ tx ^. L.bodyTxL . L.feeTxBodyL >= L.calcMinFeeTx utxo params tx 3
+  H.assert $ tx ^. L.bodyTxL . L.feeTxBodyL >= L.calcMinFeeTx utxo params def tx 3
   tx ^. L.witsTxL . L.scriptTxWitsL === mempty
   tx ^. L.bodyTxL . L.referenceInputsTxBodyL === Set.singleton (toShelleyTxIn reference)
   Exp.txGuards balanced === guards
