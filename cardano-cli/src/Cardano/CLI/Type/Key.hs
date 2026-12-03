@@ -6,6 +6,7 @@
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 -- | Shelley CLI option data types and functions for cryptographic keys.
@@ -56,7 +57,6 @@ import Cardano.CLI.Orphan ()
 import Cardano.CLI.Type.Common
 
 import Data.Bifunctor (Bifunctor (..))
-import Data.ByteString qualified as BS
 import Data.Text.Encoding qualified as Text
 import GHC.Exts (IsList (..))
 
@@ -228,18 +228,16 @@ renderVerificationKeyTextOrFileError vkTextOrFileErr =
 -- or text envelope.
 readVerificationKeyTextOrFileAnyOf
   :: VerificationKeyTextOrFile
-  -> IO (Either VerificationKeyTextOrFileError SomeAddressVerificationKey)
+  -> CIO e SomeAddressVerificationKey
 readVerificationKeyTextOrFileAnyOf verKeyTextOrFile =
   case verKeyTextOrFile of
     VktofVerificationKeyText vkText ->
-      pure
+      fromEitherCli
         $ first VerificationKeyTextError
         $ deserialiseAnyVerificationKey (Text.encodeUtf8 vkText)
-    VktofVerificationKeyFile (File fp) -> do
-      vkBs <- liftIO $ BS.readFile fp
-      pure
-        $ first VerificationKeyTextError
-        $ deserialiseAnyVerificationKey vkBs
+    VktofVerificationKeyFile fp -> do
+      vkBs <- fromEitherIOCli @(FileError ()) $ readByteStringFile fp
+      fromEitherCli $ first VerificationKeyTextError $ deserialiseAnyVerificationKey vkBs
 
 -- | Verification key, verification key hash, or path to a verification key
 -- file.

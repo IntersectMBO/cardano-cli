@@ -164,7 +164,7 @@ runNonExtendedKeyCmd
     { Cmd.extendedVkeyFileIn = evkf
     , Cmd.nonExtendedVkeyFileOut = vkf
     } =
-    writeExtendedVerificationKey =<< fromExceptTCli (readExtendedVerificationKeyFile evkf)
+    writeExtendedVerificationKey =<< readExtendedVerificationKeyFile evkf
    where
     -- TODO: Expose a function specifically for this purpose
     -- and explain the extended verification keys can be converted
@@ -223,17 +223,15 @@ runGenerateMnemonicCmd
   Cmd.KeyGenerateMnemonicCmdArgs
     { mnemonicOutputFormat
     , mnemonicWords
-    } = fromExceptTCli $ Mnemonic.generateMnemonic mnemonicWords mnemonicOutputFormat
+    } = Mnemonic.generateMnemonic mnemonicWords mnemonicOutputFormat
 
 readExtendedVerificationKeyFile
   :: VerificationKeyFile In
-  -> ExceptT KeyCmdError IO SomeAddressVerificationKey
+  -> CIO e SomeAddressVerificationKey
 readExtendedVerificationKeyFile evkfile = do
   vKey <-
-    firstExceptT KeyCmdVerificationKeyReadError
-      . newExceptT
-      $ readVerificationKeyTextOrFileAnyOf
-      $ VktofVerificationKeyFile evkfile
+    readVerificationKeyTextOrFileAnyOf $
+      VktofVerificationKeyFile evkfile
   case vKey of
     k@APaymentExtendedVerificationKey{} -> return k
     k@ADRepExtendedVerificationKey{} -> return k
@@ -256,7 +254,7 @@ readExtendedVerificationKeyFile evkfile = do
     k@ACommitteeColdVerificationKey{} -> goFail k
     k@ACommitteeHotVerificationKey{} -> goFail k
  where
-  goFail k = left $ KeyCmdExpectedExtendedVerificationKey k
+  goFail k = throwCliError $ KeyCmdExpectedExtendedVerificationKey k
 
 runExtendedSigningKeyFromMnemonicCmd
   :: Cmd.KeyExtendedSigningKeyFromMnemonicArgs
@@ -269,13 +267,12 @@ runExtendedSigningKeyFromMnemonicCmd
     , mnemonicSource
     , signingKeyFileOut
     } =
-    fromExceptTCli $
-      Mnemonic.extendedSigningKeyFromMnemonicImpl
-        keyOutputFormat
-        derivedExtendedSigningKeyType
-        derivationAccountNo
-        mnemonicSource
-        signingKeyFileOut
+    Mnemonic.extendedSigningKeyFromMnemonicImpl
+      keyOutputFormat
+      derivedExtendedSigningKeyType
+      derivationAccountNo
+      mnemonicSource
+      signingKeyFileOut
 
 runConvertByronKeyCmd
   :: Cmd.KeyConvertByronKeyCmdArgs
@@ -327,13 +324,13 @@ runConvertByronKeyCmd
         legacyVerificationKeysNotSupported
 
 legacyVerificationKeysNotSupported :: CIO e ()
-legacyVerificationKeysNotSupported =
-  liftIO $ do
-    putStrLn $
-      "convert keys: byron legacy format not supported for "
-        ++ "verification keys. Convert the signing key and then get the "
-        ++ "verification key."
-    exitFailure
+legacyVerificationKeysNotSupported = do
+  fromStdoutIOCli
+    $ putStrLn
+    $ "convert keys: byron legacy format not supported for "
+      ++ "verification keys. Convert the signing key and then get the "
+      ++ "verification key."
+  liftIO exitFailure
 
 convertByronSigningKey
   :: forall keyrole e

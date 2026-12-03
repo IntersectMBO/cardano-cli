@@ -85,24 +85,26 @@ runNodeCmds (UpdateProposal nw sKey pVer sVer sysTag insHash outputFp params) =
 runGenesisCommand :: NewDirectory -> GenesisParameters -> CIO e ()
 runGenesisCommand outDir params = do
   (genData, genSecrets) <- mkGenesis params
-  fromExceptTCli $ dumpGenesis outDir genData genSecrets
+  dumpGenesis outDir genData genSecrets
 
 runValidateCBOR :: CBORObject -> FilePath -> CIO e ()
 runValidateCBOR cborObject fp = do
   bs <- fromExceptTCli $ readCBOR fp
   res <- fromEitherCli $ validateCBOR cborObject bs
-  liftIO $ Text.putStrLn res
+  fromStdoutIOCli $ Text.putStrLn res
 
 runPrettyPrintCBOR :: FilePath -> CIO e ()
 runPrettyPrintCBOR fp = do
   bs <- fromExceptTCli $ readCBOR fp
-  fromExceptTCli $ pPrintCBOR bs
+  pPrintCBOR bs
 
 runPrettySigningKeyPublic
   :: ByronKeyFormat -> SigningKeyFile In -> CIO e ()
 runPrettySigningKeyPublic bKeyFormat skF = do
   sK <- fromExceptTCli $ readByronSigningKey bKeyFormat skF
-  liftIO . Text.putStrLn . prettyPublicKey $ byronWitnessToVerKey sK
+  fromStdoutIOCli
+    $ Text.putStrLn . prettyPublicKey
+    $ byronWitnessToVerKey sK
 
 runMigrateDelegateKeyFrom
   :: SigningKeyFile In
@@ -116,13 +118,15 @@ runMigrateDelegateKeyFrom oldKey@(File fp) (NewSigningKeyFile newKey) = do
       return . AByronSigningKey $ ByronSigningKey sKey
     AByronSigningKey _ ->
       throwCliError . ByronCmdKeyFailure $ CannotMigrateFromNonLegacySigningKey fp
-  fromExceptTCli $ ensureNewFileLBS newKey $ serialiseByronWitness migratedWitness
+  ensureNewFileLBS newKey $ serialiseByronWitness migratedWitness
 
 runPrintGenesisHash :: GenesisFile -> CIO e ()
 runPrintGenesisHash genFp = do
   genesis <-
     fromExceptTCli $ readGenesis genFp dummyNetwork
-  liftIO . Text.putStrLn $ formatter genesis
+  fromStdoutIOCli
+    $ Text.putStrLn
+    $ formatter genesis
  where
   -- For this purpose of getting the hash, it does not matter what network
   -- value we use here.
@@ -143,12 +147,12 @@ runPrintSigningKeyAddress
 runPrintSigningKeyAddress bKeyFormat networkid skF = do
   sK <- fromExceptTCli $ readByronSigningKey bKeyFormat skF
   let sKeyAddr = prettyAddress . makeByronAddress networkid $ byronWitnessToVerKey sK
-  liftIO $ Text.putStrLn sKeyAddr
+  fromStdoutIOCli $ Text.putStrLn sKeyAddr
 
 runKeygen :: NewSigningKeyFile -> CIO e ()
 runKeygen (NewSigningKeyFile skF) = do
   sK <- generateSigningKey AsByronKey
-  fromExceptTCli $ ensureNewFileLBS skF $ serialiseToRawBytes sK
+  ensureNewFileLBS skF $ serialiseToRawBytes sK
 
 runToVerification
   :: ByronKeyFormat -> SigningKeyFile In -> NewVerificationKeyFile -> CIO e ()
@@ -156,19 +160,21 @@ runToVerification bKeyFormat skFp (NewVerificationKeyFile vkFp) = do
   sk <- fromExceptTCli $ readByronSigningKey bKeyFormat skFp
   let ByronVerificationKey vK = byronWitnessToVerKey sk
   let vKey = Builder.toLazyText $ Crypto.formatFullVerificationKey vK
-  fromExceptTCli $ ensureNewFile TL.writeFile vkFp vKey
+  ensureNewFile TL.writeFile vkFp vKey
 
 runSubmitTx :: SocketPath -> NetworkId -> TxFile In -> CIO e ()
 runSubmitTx nodeSocketPath network fp = do
-  tx <- fromExceptTCli $ readByronTx fp
+  tx <- readByronTx fp
 
-  fromExceptTCli $ nodeSubmitTx nodeSocketPath network (normalByronTxToGenTx tx)
+  nodeSubmitTx nodeSocketPath network (normalByronTxToGenTx tx)
 
 runGetTxId :: TxFile In -> CIO e ()
 runGetTxId fp = do
-  tx <- fromExceptTCli $ readByronTx fp
+  tx <- readByronTx fp
   let txId = getTxIdByron tx
-  liftIO . BS.putStrLn $ serialiseToRawBytesHex txId
+  fromStdoutIOCli
+    $ BS.putStrLn
+    $ serialiseToRawBytesHex txId
 
 runSpendGenesisUTxO
   :: GenesisFile
@@ -184,8 +190,7 @@ runSpendGenesisUTxO genesisFile nw bKeyFormat (NewTxFile ctTx) ctKey genRichAddr
   sk <- fromExceptTCli $ readByronSigningKey bKeyFormat ctKey
 
   let tx = txSpendGenesisUTxOByronPBFT genesis nw sk genRichAddr outs
-  fromExceptTCli
-    $ ensureNewFileLBS ctTx
+  ensureNewFileLBS ctTx
     $ teRawCBOR
     $ serialiseByronTx tx
 
@@ -202,7 +207,6 @@ runSpendUTxO nw bKeyFormat (NewTxFile ctTx) ctKey ins outs = do
   sk <- fromExceptTCli $ readByronSigningKey bKeyFormat ctKey
 
   let gTx = txSpendUTxOByronPBFT nw sk ins outs
-  fromExceptTCli
-    $ ensureNewFileLBS ctTx
+  ensureNewFileLBS ctTx
     $ teRawCBOR
     $ serialiseByronTx gTx

@@ -1,5 +1,6 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE RankNTypes #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 module Cardano.CLI.Run.Mnemonic (generateMnemonic, extendedSigningKeyFromMnemonicImpl) where
@@ -12,7 +13,6 @@ import Cardano.Api
       , AsPaymentExtendedKey
       , AsStakeExtendedKey
       )
-  , ExceptT
   , File
   , FileDirection (Out)
   , HasTextEnvelope
@@ -21,11 +21,8 @@ import Cardano.Api
   , MnemonicToSigningKeyError
   , MonadIO (..)
   , SerialiseAsBech32
-  , except
   , findMnemonicWordsWithPrefix
   , firstExceptT
-  , left
-  , newExceptT
   , readTextFile
   , serialiseToBech32
   , signingKeyFromMnemonic
@@ -36,6 +33,7 @@ import Cardano.Api
   )
 import Cardano.Api qualified as Api
 
+import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.EraIndependent.Key.Command qualified as Cmd
 import Cardano.CLI.Type.Common
   ( FormatBech32 (FormatBech32)
@@ -70,29 +68,32 @@ import System.Console.Haskeline
   , simpleCompletion
   )
 import System.Console.Haskeline.Completion (CompletionFunc)
+import System.IO qualified as IO
 import Vary (Vary)
 import Vary qualified
 
 -- | Generate a mnemonic and write it to a file or stdout.
 generateMnemonic
-  :: MonadIO m
-  => MnemonicSize
+  :: MnemonicSize
   -- ^ The number of words in the mnemonic.
   -> Maybe (File () Out)
   -- ^ The file to write the mnemonic to. If 'Nothing', write to stdout.
-  -> ExceptT KeyCmdError m ()
+  -> CIO e ()
 generateMnemonic mnemonicWords mnemonicOutputFormat = do
-  mnemonic <- firstExceptT KeyCmdMnemonicError $ Api.generateMnemonic mnemonicWords
+  mnemonic <- fromExceptTCli $ firstExceptT KeyCmdMnemonicError $ Api.generateMnemonic mnemonicWords
   let expectedNumOfMnemonicWords = mnemonicSizeToInt mnemonicWords
       obtainedNumOfMnemonicWords = length mnemonic
   when (obtainedNumOfMnemonicWords /= expectedNumOfMnemonicWords)
-    $ left
+    $ throwCliError
     $ KeyCmdWrongNumOfMnemonics expectedNumOfMnemonicWords obtainedNumOfMnemonicWords
   case mnemonicOutputFormat of
     Just outFile ->
-      firstExceptT KeyCmdWriteFileError . newExceptT $
+      fromEitherIOCli . fmap (first KeyCmdWriteFileError) $
         writeTextFile outFile (T.unwords mnemonic)
-    Nothing -> liftIO $ putStrLn $ T.unpack (T.unwords mnemonic)
+    Nothing ->
+      fromStdoutIOCli
+        $ putStrLn
+        $ T.unpack (T.unwords mnemonic)
  where
   mnemonicSizeToInt :: MnemonicSize -> Int
   mnemonicSizeToInt MS12 = 12
@@ -113,16 +114,16 @@ extendedSigningKeyFromMnemonicImpl
   -- ^ The source of the mnemonic (either file or stdin).
   -> SigningKeyFile Out
   -- ^ The file to write the signing key to.
-  -> ExceptT KeyCmdError IO ()
+  -> CIO e ()
 extendedSigningKeyFromMnemonicImpl keyOutputFormat derivedExtendedSigningKeyType derivationAccountNo mnemonicSource signingKeyFileOut =
   do
     let writeKeyToFile
           :: (HasTextEnvelope (SigningKey a), SerialiseAsBech32 (SigningKey a))
-          => SigningKey a -> ExceptT KeyCmdError IO ()
+          => SigningKey a -> CIO e ()
         writeKeyToFile = writeSigningKeyFile keyOutputFormat signingKeyFileOut
 
-        wrapException :: Either MnemonicToSigningKeyError a -> ExceptT KeyCmdError IO a
-        wrapException = except . first KeyCmdMnemonicError
+        wrapException :: Either MnemonicToSigningKeyError a -> CIO e a
+        wrapException = fromEitherCli . first KeyCmdMnemonicError
 
     mnemonicWords <- readMnemonic mnemonicSource
 
@@ -162,45 +163,43 @@ extendedSigningKeyFromMnemonicImpl keyOutputFormat derivedExtendedSigningKeyType
     => Vary [FormatBech32, FormatTextEnvelope]
     -> SigningKeyFile Out
     -> SigningKey a
-    -> ExceptT KeyCmdError IO ()
+    -> CIO e ()
   writeSigningKeyFile fmt sKeyPath skey =
-    firstExceptT KeyCmdWriteFileError $
+    fromEitherIOCli . fmap (first KeyCmdWriteFileError) $
       fmt
         & ( id
               . Vary.on
                 ( \FormatBech32 ->
-                    newExceptT
-                      $ writeTextFile sKeyPath
-                      $ serialiseToBech32 skey
+                    writeTextFile sKeyPath $
+                      serialiseToBech32 skey
                 )
               . Vary.on
                 ( \FormatTextEnvelope ->
-                    newExceptT
-                      $ writeLazyByteStringFile sKeyPath
-                      $ textEnvelopeToJSON Nothing skey
+                    writeLazyByteStringFile sKeyPath $
+                      textEnvelopeToJSON Nothing skey
                 )
               $ Vary.exhaustiveCase
           )
 
-  readMnemonic :: Cmd.MnemonicSource -> ExceptT KeyCmdError IO [Text]
+  readMnemonic :: Cmd.MnemonicSource -> CIO e [Text]
   readMnemonic (Cmd.MnemonicFromFile filePath) = do
-    fileText <- firstExceptT KeyCmdReadMnemonicFileError $ except =<< readTextFile filePath
+    fileText <- fromEitherIOCli $ first KeyCmdReadMnemonicFileError <$> readTextFile filePath
     return $ map T.pack $ words $ T.unpack fileText
-  readMnemonic Cmd.MnemonicFromInteractivePrompt =
-    liftIO $ do
-      putStrLn $
-        unlines
-          [ ""
-          , "Please enter your mnemonic sentence."
-          , ""
-          , " - It should consist of either: 12, 15, 18, 21, or 24 words."
-          , " - To terminate, press enter on an empty line."
-          , " - To abort you can press CTRL+C."
-          , ""
-          , "(If your terminal supports it, you can use the TAB key for word completion.)"
-          , ""
-          ]
-      runInputTBehaviorWithPrefs defaultBehavior defaultPrefs settings (inputT ("", "") [])
+  readMnemonic Cmd.MnemonicFromInteractivePrompt = do
+    fromStdoutIOCli
+      $ putStrLn
+      $ unlines
+        [ ""
+        , "Please enter your mnemonic sentence."
+        , ""
+        , " - It should consist of either: 12, 15, 18, 21, or 24 words."
+        , " - To terminate, press enter on an empty line."
+        , " - To abort you can press CTRL+C."
+        , ""
+        , "(If your terminal supports it, you can use the TAB key for word completion.)"
+        , ""
+        ]
+    runIO $ runInputTBehaviorWithPrefs defaultBehavior defaultPrefs settings (inputT ("", "") [])
    where
     settings :: Monad m => Settings m
     settings =
@@ -227,7 +226,9 @@ extendedSigningKeyFromMnemonicImpl keyOutputFormat derivedExtendedSigningKeyType
            in case span isValidMnemonicWord newWords of
                 (allWords, []) -> inputT ("", "") (reverse allWords ++ mnemonic)
                 (validWords, invalidWord : notValidatedWords) -> do
-                  liftIO $ putStrLn $ "The word \"" <> T.unpack invalidWord <> "\" is not in the memonic dictionary"
+                  liftIO . (>> IO.hFlush IO.stdout)
+                    $ putStrLn
+                    $ "The word \"" <> T.unpack invalidWord <> "\" is not in the memonic dictionary"
                   let textBeforeCursor = unwords (map T.unpack validWords <> [T.unpack invalidWord])
                       textAfterCursor =
                         if null notValidatedWords
