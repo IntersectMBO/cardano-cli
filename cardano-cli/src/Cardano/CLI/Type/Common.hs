@@ -70,6 +70,7 @@ module Cardano.CLI.Type.Common
   , ScriptFile
   , ScriptRedeemerOrFile
   , SigningKeyFile
+  , SigningKeyOutput (..)
   , SlotsTillKesKeyExpiry (..)
   , SomeKeyFile (..)
   , StakeDelegators (..)
@@ -429,6 +430,14 @@ instance ToJSON PoolParams where
         ]
 
 type SigningKeyFile = File (SigningKey ())
+
+-- | Where to write a signing key: given with @--signing-key-file@, or with
+-- @--signing-key-file-in-place@, which writes into the file itself instead of
+-- replacing it with a new file.
+data SigningKeyOutput
+  = SigningKeyToFile (SigningKeyFile Out)
+  | SigningKeyToFileInPlace (SigningKeyFile Out)
+  deriving Show
 
 type ProposalFile = File ()
 

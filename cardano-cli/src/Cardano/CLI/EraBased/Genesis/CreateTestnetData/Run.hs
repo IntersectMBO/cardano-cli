@@ -668,7 +668,7 @@ createDelegateKeys fmt dir = do
     Cmd.NodeKeyGenKESCmdArgs
       fmt
       (onlyOut kesVK)
-      (File @(SigningKey ()) $ dir </> "kes.skey")
+      (SigningKeyToFile $ File @(SigningKey ()) $ dir </> "kes.skey")
   runNodeIssueOpCertCmd $
     Cmd.NodeIssueOpCertCmdArgs
       (VerificationKeyFilePath (onlyIn kesVK))
@@ -729,13 +729,13 @@ createPoolCredentials fmt dir = do
     Cmd.NodeKeyGenKESCmdArgs
       fmt
       (onlyOut kesVK)
-      (File @(SigningKey ()) $ dir </> "kes.skey")
+      (SigningKeyToFile $ File @(SigningKey ()) $ dir </> "kes.skey")
 
   runNodeKeyGenVrfCmd $
     Cmd.NodeKeyGenVRFCmdArgs
       fmt
       (File @(VerificationKey ()) $ dir </> "vrf.vkey")
-      (File @(SigningKey ()) $ dir </> "vrf.skey")
+      (SigningKeyToFile $ File @(SigningKey ()) $ dir </> "vrf.skey")
 
   runNodeKeyGenColdCmd $
     Cmd.NodeKeyGenColdCmdArgs

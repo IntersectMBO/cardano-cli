@@ -108,7 +108,7 @@ pKeyGenKES =
     Cmd.NodeKeyGenKESCmdArgs
       <$> pKeyOutputFormat
       <*> pVerificationKeyFileOut
-      <*> pSigningKeyFileOut
+      <*> pSigningKeyOutput
 
 pKeyGenVRF :: Parser NodeCmds
 pKeyGenVRF =
@@ -116,7 +116,7 @@ pKeyGenVRF =
     Cmd.NodeKeyGenVRFCmdArgs
       <$> pKeyOutputFormat
       <*> pVerificationKeyFileOut
-      <*> pSigningKeyFileOut
+      <*> pSigningKeyOutput
 
 pKeyGenBLS :: forall era. Exp.IsEra era => Maybe (Parser NodeCmds)
 pKeyGenBLS = case Exp.useEra @era of
@@ -130,7 +130,7 @@ pKeyGenBLS = case Exp.useEra @era of
             Cmd.NodeKeyGenBLSCmdArgs
               <$> pKeyOutputFormat
               <*> pVerificationKeyFileOut
-              <*> pSigningKeyFileOut
+              <*> pSigningKeyOutput
         )
       $ Opt.progDesc
       $ mconcat

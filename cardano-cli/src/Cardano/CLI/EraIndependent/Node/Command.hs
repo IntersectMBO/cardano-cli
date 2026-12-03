@@ -46,7 +46,7 @@ data NodeKeyGenKESCmdArgs
   = NodeKeyGenKESCmdArgs
   { keyOutputFormat :: !(Vary [FormatBech32, FormatTextEnvelope])
   , vkeyFile :: !(VerificationKeyFile Out)
-  , skeyFile :: !(SigningKeyFile Out)
+  , skeyFile :: !SigningKeyOutput
   }
   deriving Show
 
@@ -54,7 +54,7 @@ data NodeKeyGenVRFCmdArgs
   = NodeKeyGenVRFCmdArgs
   { keyOutputFormat :: !(Vary [FormatBech32, FormatTextEnvelope])
   , vkeyFile :: !(VerificationKeyFile Out)
-  , skeyFile :: !(SigningKeyFile Out)
+  , skeyFile :: !SigningKeyOutput
   }
   deriving Show
 
@@ -62,7 +62,7 @@ data NodeKeyGenBLSCmdArgs
   = NodeKeyGenBLSCmdArgs
   { keyOutputFormat :: !(Vary [FormatBech32, FormatTextEnvelope])
   , vkeyFile :: !(VerificationKeyFile Out)
-  , skeyFile :: !(SigningKeyFile Out)
+  , skeyFile :: !SigningKeyOutput
   }
   deriving Show
 

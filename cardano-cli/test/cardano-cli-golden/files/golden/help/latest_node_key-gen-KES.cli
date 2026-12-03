@@ -4,7 +4,9 @@ Usage: cardano-cli latest node key-gen-KES
                                              | --key-output-format STRING
                                              ]
                                              --verification-key-file FILEPATH
-                                             --signing-key-file FILEPATH
+                                             ( --signing-key-file FILEPATH
+                                             | --signing-key-file-in-place FILEPATH
+                                             )
                                              
 
   Create a key pair for a node KES operational key
@@ -22,4 +24,10 @@ Available options:
                            Output filepath of the verification key.
   --signing-key-file FILEPATH
                            Output filepath of the signing key.
+  --signing-key-file-in-place FILEPATH
+                           Output filepath of the signing key, written directly
+                           into the given FILEPATH, instead of being written to
+                           a temporary file and then moved over it. An existing
+                           file keeps its owner, permissions and hard links, but
+                           a failed write can leave it incomplete.
   -h,--help                Show this help text
