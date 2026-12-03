@@ -214,8 +214,8 @@ allow-newer:
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: 3f505f1b3b13c80304a2ef6cfd8c90ba2a7f88ff
-  --sha256: sha256-tGJCLjAOEotUk/C9y0+LB92OoQlbRg6qvCDdoUy0ZAo=
+  tag: 7497a2692b7008a55135be4ab8319b959711e6cf
+  --sha256: sha256-v0u1n0crYPtHECAbkEL73cp9BjiGDpIdHIde7YVncqE=
   subdir:
     cardano-api
     cardano-api-gen
