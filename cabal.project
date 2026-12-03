@@ -148,8 +148,8 @@ source-repository-package
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-keys
-  tag: a549816eca553796229df017980ea945cfda3d29
-  --sha256: sha256-UFi8gv6+WtpjeAUaY+dkOiAWUeQTjT9XqpFhQjq9FFA=
+  tag: 6100179aa4851f5a602bfba540fb129766316d07
+  --sha256: sha256-Kk/YYR7WG4jbubJOimkR1id5gsMz4Uih6zjy19fn36s=
   subdir:
     cardano-keys
 
@@ -197,8 +197,8 @@ source-repository-package
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/ouroboros-consensus
-  tag: 9c0c4aeb5103c664b1fad7083737ac3180a4f4bc
-  --sha256: sha256-cbuBhKmCjZycjFl3ZLoPTikZmB7CWekKVB4sUq1emUI=
+  tag: a65b396bd67e209edaad2ec874e13c6105da85fa
+  --sha256: sha256-PVcDwKzjc7vwlTOWjQtwkwJ3H3/HvDlDoOLPNDoWjYw=
 
 allow-newer:
     , cardano-config:cardano-crypto-class
@@ -207,16 +207,15 @@ allow-newer:
     , cardano-config:cardano-ledger-core
     , cardano-config:cardano-ledger-dijkstra
     , cardano-config:cardano-ledger-shelley
-    , cardano-keys:cardano-crypto-class
-    , cardano-keys:cardano-ledger-core
+    , cardano-keys:*
     , kes-agent:cardano-crypto-class
 
 -- cardano-api leios-main: master with #1383
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: b03e7a9f4b968221e9ad13badafe5fcf9833e5a2
-  --sha256: sha256-oWXRXTfgq+iWRTBzfDOg8vj17ghPi9MWv5mBzhzQXk4=
+  tag: 3f505f1b3b13c80304a2ef6cfd8c90ba2a7f88ff
+  --sha256: sha256-tGJCLjAOEotUk/C9y0+LB92OoQlbRg6qvCDdoUy0ZAo=
   subdir:
     cardano-api
     cardano-api-gen
