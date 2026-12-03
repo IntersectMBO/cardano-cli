@@ -189,7 +189,7 @@ runStakePoolBlsRegistrationCertificateCmd
 
       liftIO $ do
         T.hPutStrLn stderr $ "Pool ID: " <> serialiseToBech32 (StakePoolKeyHash $ L.sppId oldParams)
-        T.hPutStrLn stderr $ "Old BLS key: " <> maybe "none known" renderBlsKey mOldBlsKey
+        T.hPutStrLn stderr $ "Old BLS key: " <> maybe "none (first registration)" renderBlsKey mOldBlsKey
         T.hPutStrLn stderr $ "New BLS key: " <> renderBlsKey newBlsKey
       when (mOldBlsKey == Just newBlsKey) $
         printWarning "The new BLS key is the same as the registered one."
