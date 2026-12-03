@@ -48,7 +48,6 @@ import Cardano.CLI.Type.Error.StakePoolCmdError
 import Cardano.CLI.Type.Key (readVerificationKeyOrFile)
 import Cardano.Crypto.Leios (unLeiosVerificationKey)
 import Cardano.Ledger.Api.State.Query qualified as L
-import Cardano.Ledger.State qualified as L
 
 import Control.Monad (forM, forM_, when)
 import Data.ByteString.Char8 qualified as BS
@@ -190,7 +189,7 @@ runStakePoolBlsRegistrationCertificateCmd
 
       liftIO $ do
         T.hPutStrLn stderr $ "Pool ID: " <> serialiseToBech32 (StakePoolKeyHash $ L.sppId oldParams)
-        T.hPutStrLn stderr $ "Old BLS key: " <> maybe "none (first registration)" renderBlsKey mOldBlsKey
+        T.hPutStrLn stderr $ "Old BLS key: " <> maybe "none known" renderBlsKey mOldBlsKey
         T.hPutStrLn stderr $ "New BLS key: " <> renderBlsKey newBlsKey
       when (mOldBlsKey == Just newBlsKey) $
         printWarning "The new BLS key is the same as the registered one."
@@ -278,7 +277,9 @@ selectPoolParameters origin poolId choice poolStates =
         L.StakePoolParams
           { L.sppId = unStakePoolKeyHash poolId
           , L.sppVrf = L.qrspsVrf poolState
-          , L.sppBlsKey = L.bksKey <$> L.qrspsBlsKey poolState
+          , -- The pool state keeps no proof of possession for its key, so it
+            -- cannot be part of parameters; the new key replaces it anyway.
+            L.sppBlsKey = L.SNothing
           , L.sppPledge = L.qrspsPledge poolState
           , L.sppCost = L.qrspsCost poolState
           , L.sppMargin = L.qrspsMargin poolState

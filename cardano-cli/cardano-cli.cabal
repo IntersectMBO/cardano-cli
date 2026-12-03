@@ -377,6 +377,7 @@ test-suite cardano-cli-test
     cardano-api:{cardano-api, gen},
     cardano-cli,
     cardano-cli:cardano-cli-test-lib,
+    cardano-crypto-leios,
     cardano-diffusion:ping,
     cardano-ledger-api,
     cardano-ledger-core,
