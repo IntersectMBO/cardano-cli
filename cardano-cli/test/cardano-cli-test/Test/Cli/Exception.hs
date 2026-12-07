@@ -160,15 +160,21 @@ hprop_run_io_broken_stdout = watchdogProp . propertyOnce $ do
     then H.success
     else do
       cli <- H.binFlex "cardano-cli" "CARDANO_CLI"
-      forM_ [["version"], ["help"], ["key", "generate-mnemonic", "--size", "12"]] $ \args -> do
-        H.note_ (unwords args)
-        (exitCode, stderr) <- H.evalIO $
-          Exception.bracket Process.createPipe closePipe $ \(reader, writer) -> do
-            -- Close the reader before starting the command so the first write fails.
-            IO.hClose reader
-            runWithStdout cli args writer
-        exitCode === ExitSuccess
-        stderr === ""
+      forM_
+        [ ["version"]
+        , ["help"]
+        , ["key", "generate-mnemonic", "--size", "12"]
+        , ["hash", "anchor-data", "--text", "hello"]
+        ]
+        $ \args -> do
+          H.note_ (unwords args)
+          (exitCode, stderr) <- H.evalIO $
+            Exception.bracket Process.createPipe closePipe $ \(reader, writer) -> do
+              -- Close the reader before starting the command so the first write fails.
+              IO.hClose reader
+              runWithStdout cli args writer
+          exitCode === ExitSuccess
+          stderr === ""
  where
   closePipe (reader, writer) = IO.hClose reader `Exception.finally` IO.hClose writer
 
@@ -187,6 +193,22 @@ hprop_run_io_full_stdout = watchdogProp . propertyOnce $ do
       H.assertWith stderr ("<stdout>" `isInfixOf`)
       H.assertWith stderr ("runDisplayVersion, called at" `isInfixOf`)
       H.assertWith stderr ("runClientCommand, called at" `isInfixOf`)
+
+hprop_run_io_full_buffered_stdout :: Property
+hprop_run_io_full_buffered_stdout = watchdogProp . propertyOnce $ do
+  if Info.os /= "linux"
+    then H.success
+    else do
+      cli <- H.binFlex "cardano-cli" "CARDANO_CLI"
+      -- This command uses writeTextOutput and leaves a small hash without a newline buffered.
+      (exitCode, stderr) <-
+        H.evalIO
+          $ IO.withFile "/dev/full" IO.WriteMode
+          $ runWithStdout cli ["hash", "anchor-data", "--text", "hello"]
+      exitCode === ExitFailure 1
+      H.assertWith stderr ("Command failed: hash anchor-data" `isInfixOf`)
+      H.assertWith stderr ("<stdout>" `isInfixOf`)
+      H.assertWith stderr ("CallStack (from HasCallStack)" `isInfixOf`)
 
 hprop_run_io_large_broken_stdout :: Property
 hprop_run_io_large_broken_stdout = watchdogProp . propertyOnce $ do

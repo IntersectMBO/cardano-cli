@@ -90,7 +90,12 @@ main = toplevelExceptionHandler $ do
         -- Report any other exception with the command and captured call stack.
         | otherwise = reportCommandError wrapper
 
-  runRIO co (runClientCommand co) `catches`
+  -- After the command succeeds, flush any output it left buffered. The pure ()
+  -- action writes nothing, but fromStdoutIOCli still flushes stdout afterwards.
+  -- Keep this flush inside the error handlers so write failures report the
+  -- command and exit with an error, rather than being lost during shutdown.
+  -- The existing handler still lets closed stdout pipes terminate quietly.
+  runRIO co (runClientCommand co >> fromStdoutIOCli (pure ())) `catches`
     [ Handler (reportCommandError :: CustomCliException -> IO ())
     , Handler handleIOError
     ]
