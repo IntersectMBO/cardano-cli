@@ -244,6 +244,11 @@
                 "configuration/cardano/mainnet-conway-genesis.json"
               ];
             in {
+              # Cabal puts private executables in libexec; the test runner uses bin.
+              packages.cardano-cli.components.exes.cardano-cli-test-stdout.configureFlags = [
+                "--libexecdir=$out/bin"
+                "--libexecsubdir="
+              ];
               # cardano-cli tests depend on cardano-cli and some config files:
               packages.cardano-cli.components.tests.cardano-cli-golden.preCheck = let
                 # This define files included in the directory that will be passed to `H.getProjectBase` for this test:

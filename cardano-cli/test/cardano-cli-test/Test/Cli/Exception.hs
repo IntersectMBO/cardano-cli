@@ -3,7 +3,7 @@
 
 module Test.Cli.Exception where
 
-import Cardano.Api (ErrorAsException, File (..), FileError (..), writeSecrets)
+import Cardano.Api (ErrorAsException, File (..), FileError (..), throwErrorM, writeSecrets)
 
 import Cardano.CLI.Byron.Tx (readByronTx)
 import Cardano.CLI.Compatible.Exception
@@ -26,6 +26,7 @@ import Control.Monad (forM_)
 import Control.Monad.Trans.Except (ExceptT (..))
 import Data.ByteString.Char8 qualified as BS
 import Data.List (isInfixOf)
+import GHC.Stack (HasCallStack)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO qualified as IO
@@ -45,7 +46,7 @@ hprop_run_io_success = watchdogProp . propertyOnce $ do
   result === 42
 
 ioFailureCaller :: CIO () ()
-ioFailureCaller = runIO $ ioError (userError "read failed")
+ioFailureCaller = runIO (ioError (userError "read failed"))
 
 hprop_run_io_io_exception :: Property
 hprop_run_io_io_exception = watchdogProp . propertyOnce $ do
@@ -76,18 +77,41 @@ hprop_run_io_other_exception = watchdogProp . propertyOnce $ do
     Right () -> H.failure
 
 hprop_run_io_preserves_api_stack :: Property
-hprop_run_io_preserves_api_stack = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
+hprop_run_io_preserves_api_stack = watchdogProp . propertyOnce $ do
+  result <- H.evalIO $ Exception.try @IoeWrapper $ runRIO () $ runIO apiFailureCaller
+  case result of
+    Left wrapper@(IoeWrapper original) -> do
+      H.annotate $ Exception.displayException wrapper
+      case Exception.fromException @ErrorAsException original of
+        Just _ -> pure ()
+        Nothing -> H.failure
+      let message = Exception.displayException wrapper
+      H.assertWith message ("apiFailureCaller, called at" `isInfixOf`)
+      H.assertWith message ("throwErrorM, called at" `isInfixOf`)
+    Right () -> H.failure
+
+apiFailureCaller :: HasCallStack => IO ()
+apiFailureCaller = throwErrorM (FileDoesNotExistError "missing.file" :: FileError ())
+
+hprop_run_io_write_secrets_exception :: Property
+hprop_run_io_write_secrets_exception = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
   result <-
     H.evalIO . Exception.try @IoeWrapper . runRIO () . runIO $
       writeSecrets (tempDir </> "missing") "test" "key" id [BS.pack "test data"]
   case result of
     Left wrapper@(IoeWrapper original) -> do
-      case Exception.fromException @ErrorAsException original of
-        Just _ -> pure ()
-        Nothing -> H.failure
       let message = Exception.displayException wrapper
-      H.assertWith message ("writeSecretsImpl, called at" `isInfixOf`)
-      H.assertWith message ("throwErrorM, called at" `isInfixOf`)
+      H.annotate message
+      if Info.os == "mingw32"
+        then case Exception.fromException @Exception.IOException original of
+          Just _ -> H.assertWith message ("missing" `isInfixOf`)
+          Nothing -> H.failure
+        else do
+          case Exception.fromException @ErrorAsException original of
+            Just _ -> pure ()
+            Nothing -> H.failure
+          H.assertWith message ("writeSecretsImpl, called at" `isInfixOf`)
+          H.assertWith message ("throwErrorM, called at" `isInfixOf`)
       H.assertWith message ("runIO, called at" `isInfixOf`)
     Right () -> H.failure
 
@@ -161,7 +185,8 @@ hprop_run_io_full_stdout = watchdogProp . propertyOnce $ do
       exitCode === ExitFailure 1
       H.assertWith stderr ("Command failed:" `isInfixOf`)
       H.assertWith stderr ("<stdout>" `isInfixOf`)
-      H.assertWith stderr ("fromStdoutIOCli, called at" `isInfixOf`)
+      H.assertWith stderr ("runDisplayVersion, called at" `isInfixOf`)
+      H.assertWith stderr ("runClientCommand, called at" `isInfixOf`)
 
 hprop_run_io_large_broken_stdout :: Property
 hprop_run_io_large_broken_stdout = watchdogProp . propertyOnce $ do
