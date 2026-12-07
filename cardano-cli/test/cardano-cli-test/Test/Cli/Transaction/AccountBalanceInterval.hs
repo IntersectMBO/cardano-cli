@@ -101,7 +101,21 @@ hprop_account_balance_intervals_roundtrip =
 
 hprop_account_balance_intervals_reject_invalid_arguments :: Property
 hprop_account_balance_intervals_reject_invalid_arguments =
-  -- Allow time for the many CLI invocations under QEMU and Wine on Hydra.
+  rejectInvalidAccountBalanceIntervals (transactionArgs "dijkstra") "--account-balance-interval"
+
+hprop_starting_account_balance_intervals_reject_invalid_arguments :: Property
+hprop_starting_account_balance_intervals_reject_invalid_arguments =
+  rejectInvalidAccountBalanceIntervals
+    (transactionArgs "dijkstra")
+    "--starting-account-balance-interval"
+
+hprop_sub_transaction_account_balance_intervals_reject_invalid_arguments :: Property
+hprop_sub_transaction_account_balance_intervals_reject_invalid_arguments =
+  rejectInvalidAccountBalanceIntervals buildRawSubTxArgs "--account-balance-interval"
+
+rejectInvalidAccountBalanceIntervals :: [String] -> String -> Property
+rejectInvalidAccountBalanceIntervals base flag =
+  -- Give each command's 29 CLI invocations their own watchdog under QEMU and Wine.
   propertyOnce . H.runWithWatchdog_ H.WatchdogConfig{H.watchdogTimeout = 90} $ H.moduleWorkspace "tmp" $ \tempDir -> do
     outFile <- H.noteTempFile tempDir "unused"
     address <- accountAddress
@@ -134,26 +148,20 @@ hprop_account_balance_intervals_reject_invalid_arguments =
                , "not_an_address=1"
                , hexAddress ++ "=1"
                ]
-        commands =
-          [ (transactionArgs "dijkstra", "--account-balance-interval")
-          , (transactionArgs "dijkstra", "--starting-account-balance-interval")
-          , (buildRawSubTxArgs, "--account-balance-interval")
-          ]
-    forM_ commands $ \(base, flag) -> do
-      forM_ invalid $ \argument ->
-        void $ assertRejected outFile $ base ++ [flag, argument]
-      forM_
-        [ ">=0,<0"
-        , ">=100,<100"
-        , ">=200,<100"
-        , ">=18446744073709551615,<0"
-        , ">=18446744073709551615,<18446744073709551615"
-        ]
-        $ \expression -> do
-          stderr <- assertRejected outFile $ base ++ intervalArgs flag [(account, expression)]
-          H.assertWith stderr ("The lower bound must be strictly less than the upper bound" `isInfixOf`)
-      stderr <- assertRejected outFile $ base ++ intervalArgs flag [(account, ">=1"), (account, "<2")]
-      H.assertWith stderr (("Duplicate accounts in " ++ flag ++ ": " ++ account) `isInfixOf`)
+    forM_ invalid $ \argument ->
+      void $ assertRejected outFile $ base ++ [flag, argument]
+    forM_
+      [ ">=0,<0"
+      , ">=100,<100"
+      , ">=200,<100"
+      , ">=18446744073709551615,<0"
+      , ">=18446744073709551615,<18446744073709551615"
+      ]
+      $ \expression -> do
+        stderr <- assertRejected outFile $ base ++ intervalArgs flag [(account, expression)]
+        H.assertWith stderr ("The lower bound must be strictly less than the upper bound" `isInfixOf`)
+    stderr <- assertRejected outFile $ base ++ intervalArgs flag [(account, ">=1"), (account, "<2")]
+    H.assertWith stderr (("Duplicate accounts in " ++ flag ++ ": " ++ account) `isInfixOf`)
 
 hprop_account_balance_intervals_gating :: Property
 hprop_account_balance_intervals_gating =
