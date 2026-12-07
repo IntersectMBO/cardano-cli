@@ -217,12 +217,16 @@
               ...
             }: let
               cliExe = "${config.hsPkgs.cardano-cli.components.exes.cardano-cli}/bin/cardano-cli${pkgs.stdenv.hostPlatform.extensions.executable}";
+              stdoutTestExe = "${config.hsPkgs.cardano-cli.components.exes.cardano-cli-test-stdout}/bin/cardano-cli-test-stdout${pkgs.stdenv.hostPlatform.extensions.executable}";
               needsQemu =
                 pkgs.stdenv.hostPlatform.isLinux
                 && pkgs.stdenv.hostPlatform != pkgs.stdenv.buildPlatform
                 && pkgs.stdenv.hostPlatform.parsed.cpu.name != pkgs.stdenv.buildPlatform.parsed.cpu.name;
               qemuWrapped = pkgs.buildPackages.writeShellScript "cardano-cli-qemu" ''
                 exec ${pkgs.buildPackages.qemu}/bin/qemu-${pkgs.stdenv.hostPlatform.qemuArch} ${cliExe} "$@"
+              '';
+              stdoutTestQemuWrapped = pkgs.buildPackages.writeShellScript "cardano-cli-test-stdout-qemu" ''
+                exec ${pkgs.buildPackages.qemu}/bin/qemu-${pkgs.stdenv.hostPlatform.qemuArch} ${stdoutTestExe} "$@"
               '';
               exportCliPath =
                 "export CARDANO_CLI=${
@@ -265,6 +269,11 @@
               in
                 ''
                   ${exportCliPath}
+                  export CARDANO_CLI_TEST_STDOUT=${
+                    if needsQemu
+                    then stdoutTestQemuWrapped
+                    else stdoutTestExe
+                  }
                   cp -r ${filteredProjectBase}/* ..
                 ''
                 + (
