@@ -1,0 +1,5 @@
+project: cardano-cli
+pr: 1520
+kind:
+  - refactoring
+description: Remove Cardano.CLI.EraBased.Transaction.Internal.Common and move its helpers to the transaction output, reference input, account, script, and read modules; use Exp.TxWithdrawals directly instead of convertWithdrawals and keep CLI behavior unchanged.

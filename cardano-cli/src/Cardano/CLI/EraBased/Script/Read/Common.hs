@@ -2,6 +2,7 @@
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Cardano.CLI.EraBased.Script.Read.Common
   ( -- * Plutus Script Related
@@ -9,12 +10,14 @@ module Cardano.CLI.EraBased.Script.Read.Common
 
     -- * Simple Script Related
   , readFileSimpleScript
+  , scriptInEraToSimpleScript
   )
 where
 
 import Cardano.Api as Api
 import Cardano.Api.Experimental (obtainCommonConstraints)
 import Cardano.Api.Experimental qualified as Exp
+import Cardano.Api.Ledger qualified as L
 
 import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.Read (readFileCli)
@@ -74,3 +77,10 @@ readScriptDataOrFile (ScriptDataCborFile fp) = do
     $ validateScriptData
     $ getScriptData hSd
   return hSd
+
+scriptInEraToSimpleScript
+  :: forall era. Exp.IsEra era => ScriptInEra era -> Maybe (Exp.SimpleScript (Exp.LedgerEra era))
+scriptInEraToSimpleScript s =
+  obtainCommonConstraints (Exp.useEra @era) $
+    Exp.SimpleScript
+      <$> L.getNativeScript (obtainCommonConstraints (Exp.useEra @era) $ toShelleyScript s)

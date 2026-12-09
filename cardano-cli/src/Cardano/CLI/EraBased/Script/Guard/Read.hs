@@ -19,7 +19,6 @@ import Cardano.Api.Ledger qualified as L
 import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.EraBased.Script.Guard.Type
 import Cardano.CLI.EraBased.Script.Read.Common (readScriptDataOrFile)
-import Cardano.CLI.EraBased.Transaction.Internal.Common (findDuplicates)
 import Cardano.CLI.Read
 import Cardano.CLI.Type.Common (RequiredSigner)
 import Cardano.CLI.Type.Error.TxCmdError

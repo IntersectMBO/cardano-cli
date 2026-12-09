@@ -6,6 +6,7 @@
 
 module Cardano.CLI.EraBased.Script.Mint.Read
   ( readMintScriptWitness
+  , createTxMintValue
   )
 where
 
@@ -13,6 +14,7 @@ import Cardano.Api hiding (AnyScriptWitness)
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.AnyScriptWitness
 import Cardano.Api.Experimental.Plutus qualified as Exp.Plutus
+import Cardano.Api.Experimental.Tx qualified as Exp
 import Cardano.Api.Ledger qualified as L
 
 import Cardano.CLI.Compatible.Exception
@@ -20,7 +22,15 @@ import Cardano.CLI.EraBased.Script.Read.Common
 import Cardano.CLI.EraBased.Script.Type
 import Cardano.CLI.Read
 import Cardano.CLI.Type.Common (AnySLanguage (..))
+import Cardano.CLI.Type.Error.TxCmdError
 import Cardano.Ledger.Core qualified as L
+
+import Data.List qualified as List
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
+import Data.Set (Set)
+import Data.Set qualified as Set
+import GHC.Exts (IsList (..))
 
 readMintScriptWitness
   :: forall era e
@@ -74,3 +84,47 @@ readMintScriptWitness (AnyMintScriptPlutus plutusReq) =
             AnyPlutusMintingScriptWitness
               sw
         )
+
+-- TODO: Currently we specify the policyId with the '--mint' option on the cli
+-- and we added a separate '--policy-id' parser that parses the policy id for the
+-- given reference input (since we don't have the script in this case). To avoid asking
+-- for the policy id twice (in the build command) we can potentially query the UTxO and
+-- access the script (and therefore the policy id).
+createTxMintValue
+  :: (L.MultiAsset, [(PolicyId, AnyScriptWitness (Exp.LedgerEra era))])
+  -> Either TxCmdError (Exp.TxMintValue (Exp.LedgerEra era))
+createTxMintValue (val, scriptWitnesses) =
+  if mempty == val && List.null scriptWitnesses
+    then return $ Exp.TxMintValue Map.empty
+    else do
+      let policiesWithAssets :: Map PolicyId PolicyAssets
+          policiesWithAssets = multiAssetToPolicyAssets val
+          -- The set of policy ids for which we need witnesses:
+          witnessesNeededSet :: Set PolicyId
+          witnessesNeededSet = Map.keysSet policiesWithAssets
+
+      let witnessesProvidedMap = fromList scriptWitnesses
+          witnessesProvidedSet :: Set PolicyId
+          witnessesProvidedSet = Map.keysSet witnessesProvidedMap
+
+      -- Check not too many, nor too few:
+      validateAllWitnessesProvided witnessesNeededSet witnessesProvidedSet
+      validateNoUnnecessaryWitnesses witnessesNeededSet witnessesProvidedSet
+      pure
+        $ Exp.TxMintValue
+        $ Map.intersectionWith
+          (,)
+          policiesWithAssets
+          witnessesProvidedMap
+ where
+  validateAllWitnessesProvided witnessesNeeded witnessesProvided
+    | null witnessesMissing = return ()
+    | otherwise = Left (TxCmdPolicyIdsMissing witnessesMissing (toList witnessesProvided))
+   where
+    witnessesMissing = Set.elems (witnessesNeeded Set.\\ witnessesProvided)
+
+  validateNoUnnecessaryWitnesses witnessesNeeded witnessesProvided
+    | null witnessesExtra = return ()
+    | otherwise = Left (TxCmdPolicyIdsExcess witnessesExtra)
+   where
+    witnessesExtra = Set.elems (witnessesProvided Set.\\ witnessesNeeded)
