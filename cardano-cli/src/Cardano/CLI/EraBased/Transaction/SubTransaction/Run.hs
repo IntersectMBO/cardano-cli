@@ -36,12 +36,14 @@ import Cardano.CLI.EraBased.Genesis.Internal.Common (readProtocolParameters)
 import Cardano.CLI.EraBased.Script.Certificate.Read
 import Cardano.CLI.EraBased.Script.Mint.Read
 import Cardano.CLI.EraBased.Script.Proposal.Read
-import Cardano.CLI.EraBased.Script.Read.Common (readScriptDataOrFile)
+import Cardano.CLI.EraBased.Script.Read.Common (readScriptDataOrFile, scriptInEraToSimpleScript)
 import Cardano.CLI.EraBased.Script.Spend.Read
 import Cardano.CLI.EraBased.Script.Vote.Read
 import Cardano.CLI.EraBased.Script.Withdrawal.Read
 import Cardano.CLI.EraBased.Transaction.Command (accountBalanceIntervalOptionName)
-import Cardano.CLI.EraBased.Transaction.Internal.Common
+import Cardano.CLI.EraBased.Transaction.Internal.Account
+import Cardano.CLI.EraBased.Transaction.Internal.ReferenceInput
+import Cardano.CLI.EraBased.Transaction.Internal.TxOut
 import Cardano.CLI.EraBased.Transaction.SubTransaction.Command qualified as Cmd
 import Cardano.CLI.Json.Encode qualified as Json
 import Cardano.CLI.Read
@@ -449,7 +451,7 @@ constructSubTx
             & maybe id Exp.setTxValidityUpperBound mUpperBound
             & Exp.setTxMetadata expTxMetadata
             & Exp.setTxAuxScripts auxScripts
-            & Exp.setTxWithdrawals (convertWithdrawals withdrawals)
+            & Exp.setTxWithdrawals (Exp.TxWithdrawals withdrawals)
             & Exp.setTxDirectDeposits validatedDirectDeposits
             & Exp.setTxAccountBalanceIntervals validatedIntervals
             & maybe id (Exp.setTxProtocolParams . Exp.obtainCommonConstraints (Exp.useEra @era)) mPparams
