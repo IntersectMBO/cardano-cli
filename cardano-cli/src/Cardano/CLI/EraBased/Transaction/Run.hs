@@ -14,6 +14,7 @@
 module Cardano.CLI.EraBased.Transaction.Run
   ( runTransactionCmds
   , runTransactionBuildCmd
+  , runTxBuild -- For testing purposes
   , runTransactionBuildRawCmd
   , runTransactionSignCmd
   , runTransactionSubmitCmd
@@ -130,11 +131,7 @@ runTransactionBuildCmd
 runTransactionBuildCmd
   Cmd.TransactionBuildCmdArgs
     { currentEra
-    , nodeConnInfo =
-      nodeConnInfo@LocalNodeConnectInfo
-        { localNodeNetworkId = networkId
-        , localNodeSocketPath = nodeSocketPath
-        }
+    , nodeConnInfo = nodeConnInfo@LocalNodeConnectInfo{localNodeNetworkId = networkId}
     , mScriptValidity = mScriptValidity
     , mOverrideWitnesses = mOverrideWitnesses
     , txins
@@ -290,20 +287,34 @@ runTransactionBuildCmd
     let inputsThatRequireWitnessing = [input | (input, _) <- txins]
         allTxInputs = inputsThatRequireWitnessing ++ allReferenceInputs ++ filteredTxinsc
 
-    AnyCardanoEra nodeEra <-
-      fromEitherIOCli (executeLocalStateQueryExpr nodeConnInfo Consensus.VolatileTip queryCurrentEra)
-        & fromEitherCIOCli
+    -- Acquire once so balancing, the treasury value, and script-cost output
+    -- all use the same ledger state. Include certificates when querying deposits.
+    ( txEraUtxo
+      , protocolParameters
+      , eraHistory
+      , systemStart
+      , stakePools
+      , stakeDelegDeposits
+      , _
+      , featuredCurrentTreasuryValueM
+      ) <-
+      fromExceptTCli $
+        lift
+          ( executeLocalStateQueryExpr nodeConnInfo Consensus.VolatileTip $ runExceptT $ do
+              AnyCardanoEra nodeEra <-
+                lift queryCurrentEra
+                  & onLeft (left . TxCmdQueryConvenienceError . QceUnsupportedNtcVersion)
+              void $
+                testEquality era' nodeEra
+                  & hoistMaybe (TxCmdTxNodeEraMismatchError $ NodeEraMismatchError era' nodeEra)
+              let certsToQuery = obtainCommonConstraints currentEra (map fst certsAndMaybeScriptWits)
+              lift (queryStateForBalancedTx era' allTxInputs certsToQuery)
+                & onLeft (left . TxCmdQueryConvenienceError)
+          )
+          & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
+          & onLeft left
 
-    (txEraUtxo, _, eraHistory, systemStart, _, _, _, featuredCurrentTreasuryValueM) <-
-      fromEitherIOCli
-        ( executeLocalStateQueryExpr
-            nodeConnInfo
-            Consensus.VolatileTip
-            (queryStateForBalancedTx nodeEra allTxInputs [])
-        )
-        & fromEitherCIOCli
-
-    let mCurrenTreasuryValue = case includeCurrentTreasuryValue of
+    let mCurrentTreasuryValue = case includeCurrentTreasuryValue of
           IncludeCurrentTreasuryValue -> unFeatured <$> featuredCurrentTreasuryValueM
           ExcludeCurrentTreasuryValue -> Nothing
 
@@ -311,8 +322,13 @@ runTransactionBuildCmd
     (balancedTxBody@(Exp.UnsignedTx tx), txBodyContent) <-
       fromExceptTCli $
         runTxBuild
-          nodeSocketPath
-          networkId
+          allTxInputs
+          txEraUtxo
+          protocolParameters
+          eraHistory
+          systemStart
+          stakePools
+          stakeDelegDeposits
           mScriptValidity
           txinsAndMaybeScriptWits
           allReferenceInputs
@@ -335,7 +351,7 @@ runTransactionBuildCmd
           mOverrideWitnesses
           votingProceduresAndMaybeScriptWits
           proposals
-          mCurrenTreasuryValue
+          mCurrentTreasuryValue
           mTreasuryDonation
           supplementalDatums
 
@@ -357,10 +373,6 @@ runTransactionBuildCmd
         pparams <-
           mTxProtocolParams & fromMaybeCli TxCmdProtocolParametersNotPresentInTxBody
         let executionUnitPrices :: L.Prices = obtainCommonConstraints (Exp.useEra @era) $ pparams ^. L.ppPricesL
-
-        Refl <-
-          testEquality era' nodeEra
-            & fromMaybeCli (NodeEraMismatchError era' nodeEra)
 
         let ledgerUTxO =
               obtainCommonConstraints (Exp.useEra @era) $ Api.toLedgerUTxO (convert $ Exp.useEra @era) txEraUtxo
@@ -1016,8 +1028,15 @@ runTxBuild
   :: forall era
    . Exp.IsEra era
   => HasCallStack
-  => SocketPath
-  -> NetworkId
+  => [TxIn]
+  -- ^ All spending, reference, and collateral inputs included in the query.
+  -> UTxO era
+  -> LedgerProtocolParameters era
+  -> EraHistory
+  -> SystemStart
+  -> Set PoolId
+  -> Map.Map StakeCredential Lovelace
+  -- ^ State queried once by the caller, including certificate deposit refunds.
   -> Maybe ScriptValidity
   -- ^ Mark script as expected to pass or fail validation
   -> [(TxIn, Exp.AnyWitness (Exp.LedgerEra era))]
@@ -1061,8 +1080,13 @@ runTxBuild
   -- ^ Supplemental datums
   -> ExceptT TxCmdError IO (Exp.UnsignedTx (Exp.LedgerEra era), Exp.TxBodyContent (Exp.LedgerEra era))
 runTxBuild
-  socketPath
-  networkId
+  allTxInputs
+  txEraUtxo
+  pparams
+  eraHistory
+  systemStart
+  stakePools
+  stakeDelegDeposits
   mScriptValidity
   inputsAndMaybeScriptWits
   readOnlyRefIns
@@ -1090,47 +1114,7 @@ runTxBuild
   suppDatums = do
     let sbe = convert (Exp.useEra @era)
     shelleyBasedEraConstraints sbe $ do
-      -- TODO: All functions should be parameterized by ShelleyBasedEra
-      -- as it's not possible to call this function with ByronEra
       let era = toCardanoEra sbe
-          inputsThatRequireWitnessing = [input | (input, _) <- inputsAndMaybeScriptWits]
-      let allReferenceInputs =
-            getAllReferenceInputs
-              (map snd inputsAndMaybeScriptWits)
-              (map snd $ snd mintValueWithScriptWits)
-              (map snd certsAndMaybeScriptWits)
-              (map (\(_, _, wit) -> wit) withdrawals)
-              (map snd votingProcedures)
-              (map snd proposals)
-              ( readOnlyRefIns
-                  ++ getTxGuardReferenceInputs guardRequirements
-              )
-
-      let allTxInputs = inputsThatRequireWitnessing ++ allReferenceInputs ++ txinsc
-          localNodeConnInfo =
-            LocalNodeConnectInfo
-              { localConsensusModeParams = CardanoModeParams $ EpochSlots 21600
-              , localNodeNetworkId = networkId
-              , localNodeSocketPath = socketPath
-              }
-
-      AnyCardanoEra nodeEra <-
-        lift (executeLocalStateQueryExpr localNodeConnInfo Consensus.VolatileTip queryCurrentEra)
-          & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
-          & onLeft (left . TxCmdQueryConvenienceError . QceUnsupportedNtcVersion)
-
-      Refl <-
-        testEquality era nodeEra
-          & hoistMaybe (TxCmdTxNodeEraMismatchError $ NodeEraMismatchError era nodeEra)
-
-      let certsToQuery = obtainCommonConstraints (Exp.useEra @era) (fst <$> certsAndMaybeScriptWits)
-      (txEraUtxo, pparams, eraHistory, systemStart, stakePools, stakeDelegDeposits, _, _) <-
-        lift
-          ( executeLocalStateQueryExpr localNodeConnInfo Consensus.VolatileTip $
-              queryStateForBalancedTx nodeEra allTxInputs certsToQuery
-          )
-          & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
-          & onLeft (left . TxCmdQueryConvenienceError)
 
       txBodyContent <-
         hoistEither $

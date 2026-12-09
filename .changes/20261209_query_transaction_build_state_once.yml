@@ -1,0 +1,7 @@
+project: cardano-cli
+pr: 1521
+kind:
+  - bugfix
+  - optimisation
+  - compatible
+description: Query the era and balancing state once for transaction build and reuse the result for balancing, the current treasury value, and script-cost output; expose runTxBuild for testing with supplied state.
