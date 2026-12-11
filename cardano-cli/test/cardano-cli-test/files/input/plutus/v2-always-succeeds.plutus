@@ -1,5 +1,5 @@
 {
     "type": "PlutusScriptV2",
-    "description": "",
+    "description": "Same script bytes as v1-always-succeeds.plutus, with the envelope type set to PlutusScriptV2 and not validated for execution under V2; used in transaction construction tests.",
     "cborHex": "4e4d01000033222220051200120011"
 }

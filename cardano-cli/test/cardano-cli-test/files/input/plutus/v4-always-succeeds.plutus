@@ -1,5 +1,5 @@
 {
     "type": "PlutusScriptV4",
-    "description": "Always succeeds",
+    "description": "Same CBOR as cardano-api's v4AlwaysSucceedsPlutusScriptDoubleEncoded, compiled against PlutusLedgerApi.V4 with plutus-tx-plugin 1.70.0.0; used in transaction construction tests.",
     "cborHex": "46450101002499"
 }

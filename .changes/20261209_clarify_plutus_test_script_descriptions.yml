@@ -1,0 +1,5 @@
+project: cardano-cli
+pr: 1519
+kind:
+  - documentation
+description: Document that the V2 construction-test script reuses V1 bytes and the V4 scripts match the compiled V4 example in cardano-api.
