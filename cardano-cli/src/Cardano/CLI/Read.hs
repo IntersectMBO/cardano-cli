@@ -42,6 +42,7 @@ module Cardano.CLI.Read
   , renderReadWitnessSigningDataError
   , SomeSigningWitness (..)
   , ByronOrShelleyWitness (..)
+  , partitionSomeWitnesses
   , mkShelleyBootstrapWitness
   , ShelleyBootstrapWitnessSigningKeyData (..)
   , readFileTxKeyWitness
@@ -97,6 +98,7 @@ module Cardano.CLI.Read
   , readerFromParsecParser
   , liftError
   , toEither
+  , findDuplicates
   )
 where
 
@@ -135,8 +137,10 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Builder qualified as Builder
 import Data.ByteString.Lazy.Char8 qualified as LBS
+import Data.Foldable qualified as Foldable
 import Data.Function ((&))
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
+import Data.List qualified as List
 import Data.Text qualified as T
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
@@ -460,6 +464,23 @@ mkShelleyBootstrapWitness sbe _ txBody (ShelleyBootstrapWitnessSigningKeyData sk
 data ByronOrShelleyWitness
   = AByronWitness !ShelleyBootstrapWitnessSigningKeyData
   | AShelleyKeyWitness !ShelleyWitnessSigningKey
+
+partitionSomeWitnesses
+  :: [ByronOrShelleyWitness]
+  -> ( [ShelleyBootstrapWitnessSigningKeyData]
+     , [ShelleyWitnessSigningKey]
+     )
+partitionSomeWitnesses = reversePartitionedWits . Foldable.foldl' go mempty
+ where
+  reversePartitionedWits (bw, skw) =
+    (reverse bw, reverse skw)
+
+  go (byronAcc, shelleyKeyAcc) byronOrShelleyWit =
+    case byronOrShelleyWit of
+      AByronWitness byronWit ->
+        (byronWit : byronAcc, shelleyKeyAcc)
+      AShelleyKeyWitness shelleyKeyWit ->
+        (byronAcc, shelleyKeyWit : shelleyKeyAcc)
 
 categoriseSomeSigningWitness :: SomeSigningWitness -> ByronOrShelleyWitness
 categoriseSomeSigningWitness swsk =
@@ -877,3 +898,7 @@ readFilePlutusScript plutusScriptFp = do
       fromEitherCli s
     Nothing ->
       throwCliError $ "Unsupported script language: " <> anyScriptType
+
+-- | Return repeated values in ascending order, with each value included only once.
+findDuplicates :: Ord a => [a] -> [a]
+findDuplicates values = [value | value : _ : _ <- List.group (List.sort values)]

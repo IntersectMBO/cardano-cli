@@ -47,6 +47,7 @@ import Cardano.Api.Network qualified as Consensus
 
 import Cardano.Binary qualified as CBOR
 import Cardano.CLI.Compatible.Exception
+import Cardano.CLI.Compatible.Transaction.TxOut (mkTxOut)
 import Cardano.CLI.EraBased.Genesis.Internal.Common (readProtocolParameters)
 import Cardano.CLI.EraBased.Script.Certificate.Read
 import Cardano.CLI.EraBased.Script.Guard.Read
@@ -59,12 +60,14 @@ import Cardano.CLI.EraBased.Script.Vote.Read
 import Cardano.CLI.EraBased.Script.Withdrawal.Read
 import Cardano.CLI.EraBased.Transaction.Command
 import Cardano.CLI.EraBased.Transaction.Command qualified as Cmd
-import Cardano.CLI.EraBased.Transaction.Internal.Common
+import Cardano.CLI.EraBased.Transaction.Internal.Account
 import Cardano.CLI.EraBased.Transaction.Internal.HashCheck
   ( checkCertificateHashes
   , checkProposalHashes
   , checkVotingProcedureHashes
   )
+import Cardano.CLI.EraBased.Transaction.Internal.ReferenceInput
+import Cardano.CLI.EraBased.Transaction.Internal.TxOut
 import Cardano.CLI.EraBased.Transaction.SubTransaction.Run
 import Cardano.CLI.Json.Encode qualified as Json
 import Cardano.CLI.LocalStateQuery (checkNodeNetworkId)
@@ -982,7 +985,7 @@ constructTxBodyContent
         convertAccountBalanceIntervals
           startingAccountBalanceIntervalOptionName
           startingAccountBalanceIntervals
-      let validatedWithdrawals = convertWithdrawals withdrawals
+      let validatedWithdrawals = Exp.TxWithdrawals withdrawals
       return
         ( Exp.defaultTxBodyContent
             & Exp.setTxIns inputsAndMaybeScriptWits
@@ -1727,3 +1730,14 @@ getExecutionUnitPrices cEra (LedgerProtocolParameters pp) =
   forEraInEonMaybe cEra $ \aeo ->
     alonzoEraOnwardsConstraints aeo $
       pp ^. L.ppPricesL
+
+toTxOutInShelleyBasedEra
+  :: forall era e
+   . Exp.IsEra era
+  => TxOutShelleyBasedEra
+  -> CIO e (Exp.TxOut (Exp.LedgerEra era), Map.Map DataHash (L.Data (Exp.LedgerEra era)))
+toTxOutInShelleyBasedEra (TxOutShelleyBasedEra addr' val' mDatumHash refScriptFp) = do
+  let sbe = convert (Exp.useEra @era)
+      addr = shelleyAddressInEra sbe addr'
+  obtainCommonConstraints (Exp.useEra @era) $
+    mkTxOut sbe addr val' mDatumHash refScriptFp

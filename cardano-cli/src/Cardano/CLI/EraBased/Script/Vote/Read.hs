@@ -7,13 +7,16 @@
 module Cardano.CLI.EraBased.Script.Vote.Read
   ( readVotingProceduresFiles
   , readVoteScriptWitness
+  , convertVotingProcedures
   )
 where
 
 import Cardano.Api
+import Cardano.Api.Experimental (obtainCommonConstraints)
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Experimental.AnyScriptWitness
 import Cardano.Api.Experimental.Plutus qualified as Exp.Plutus
+import Cardano.Api.Ledger qualified as L
 
 import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.EraBased.Script.Read.Common
@@ -103,3 +106,14 @@ readVotingProceduresFiles
   -> CIO e [(VotingProcedures era, Exp.AnyWitness (Exp.LedgerEra era))]
 readVotingProceduresFiles files =
   forM files readVoteScriptWitness
+
+convertVotingProcedures
+  :: forall era
+   . Exp.IsEra era
+  => [(VotingProcedures era, Exp.AnyWitness (Exp.LedgerEra era))]
+  -> [(L.VotingProcedures (Exp.LedgerEra era), Exp.AnyWitness (Exp.LedgerEra era))]
+convertVotingProcedures =
+  map
+    ( \(VotingProcedures vp, wit) ->
+        (obtainCommonConstraints (Exp.useEra @era) vp, wit)
+    )
