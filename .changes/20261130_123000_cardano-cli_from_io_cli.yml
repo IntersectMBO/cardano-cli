@@ -1,4 +1,4 @@
-description: File, directory and output failures now include the command and caller’s stack. Synchronous exceptions from IO actions gain caller context as described in ADR-011; asynchronous exceptions remain unchanged. Output failures return an error, while closed stdout pipes remain quiet.
+description: File, directory and output failures now include the command and caller’s stack. Output failures return an error, while closed stdout pipes remain quiet.
 kind:
 - feature
 - bugfix

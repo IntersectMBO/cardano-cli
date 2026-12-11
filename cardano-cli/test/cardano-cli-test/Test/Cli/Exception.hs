@@ -9,7 +9,7 @@ import Cardano.CLI.Byron.Tx (readByronTx)
 import Cardano.CLI.Compatible.Exception
   ( CIO
   , CustomCliException
-  , IoeWrapper (..)
+  , ExceptionWithCallStack (..)
   , fromExceptTCli
   , fromStdoutIOCli
   , runIO
@@ -50,8 +50,8 @@ ioFailureCaller = runIO (ioError (userError "read failed"))
 
 hprop_run_io_io_exception :: Property
 hprop_run_io_io_exception = watchdogProp . propertyOnce $ do
-  result <- H.evalIO $ Exception.try @IoeWrapper $ runRIO () ioFailureCaller
-  err@(IoeWrapper original) <- case result of
+  result <- H.evalIO $ Exception.try @ExceptionWithCallStack $ runRIO () ioFailureCaller
+  err@(ExceptionWithCallStack original) <- case result of
     Left exception -> pure exception
     Right () -> H.failure
   case Exception.fromException @Exception.IOException original of
@@ -66,10 +66,10 @@ hprop_run_io_io_exception = watchdogProp . propertyOnce $ do
 hprop_run_io_other_exception :: Property
 hprop_run_io_other_exception = watchdogProp . propertyOnce $ do
   result <-
-    H.evalIO . Exception.try @IoeWrapper . runRIO () . runIO $
+    H.evalIO . Exception.try @ExceptionWithCallStack . runRIO () . runIO $
       Exception.throwIO (Exception.ErrorCall "unrelated failure")
   case result of
-    Left wrapper@(IoeWrapper original) -> do
+    Left wrapper@(ExceptionWithCallStack original) -> do
       case Exception.fromException @Exception.ErrorCall original of
         Just err -> Exception.displayException err === "unrelated failure"
         Nothing -> H.failure
@@ -78,9 +78,9 @@ hprop_run_io_other_exception = watchdogProp . propertyOnce $ do
 
 hprop_run_io_preserves_api_stack :: Property
 hprop_run_io_preserves_api_stack = watchdogProp . propertyOnce $ do
-  result <- H.evalIO $ Exception.try @IoeWrapper $ runRIO () $ runIO apiFailureCaller
+  result <- H.evalIO $ Exception.try @ExceptionWithCallStack $ runRIO () $ runIO apiFailureCaller
   case result of
-    Left wrapper@(IoeWrapper original) -> do
+    Left wrapper@(ExceptionWithCallStack original) -> do
       H.annotate $ Exception.displayException wrapper
       case Exception.fromException @ErrorAsException original of
         Just _ -> pure ()
@@ -96,10 +96,10 @@ apiFailureCaller = throwErrorM (FileDoesNotExistError "missing.file" :: FileErro
 hprop_run_io_write_secrets_exception :: Property
 hprop_run_io_write_secrets_exception = watchdogProp . propertyOnce . H.moduleWorkspace "tmp" $ \tempDir -> do
   result <-
-    H.evalIO . Exception.try @IoeWrapper . runRIO () . runIO $
+    H.evalIO . Exception.try @ExceptionWithCallStack . runRIO () . runIO $
       writeSecrets (tempDir </> "missing") "test" "key" id [BS.pack "test data"]
   case result of
-    Left wrapper@(IoeWrapper original) -> do
+    Left wrapper@(ExceptionWithCallStack original) -> do
       let message = Exception.displayException wrapper
       H.annotate message
       if Info.os == "mingw32"
@@ -131,7 +131,7 @@ hprop_run_io_helpers_preserve_caller = watchdogProp . propertyOnce $ do
         , ("fromExceptTCli", fromExceptTCli (ExceptT failure :: ExceptT (FileError ()) IO ()))
         ]
   forM_ actions $ \(helper, action) -> do
-    result <- H.evalIO $ Exception.try @IoeWrapper $ runRIO () action
+    result <- H.evalIO $ Exception.try @ExceptionWithCallStack $ runRIO () action
     err <- case result of
       Left exception -> pure exception
       Right () -> H.failure

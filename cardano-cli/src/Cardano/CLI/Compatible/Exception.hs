@@ -11,7 +11,7 @@ module Cardano.CLI.Compatible.Exception
   , throwCliError
   , fromEitherCli
   , fromEitherIOCli
-  , IoeWrapper (..)
+  , ExceptionWithCallStack (..)
   , runIO
   , fromStdoutIOCli
   , fromExceptTCli
@@ -70,12 +70,12 @@ fromEitherIOCli
 fromEitherIOCli action = withFrozenCallStack $ liftIO action >>= fromEitherCli
 
 -- | A synchronous exception together with the call stack at the IO boundary.
-data IoeWrapper = HasCallStack => IoeWrapper SomeException
+data ExceptionWithCallStack = HasCallStack => ExceptionWithCallStack SomeException
 
-deriving instance Show IoeWrapper
+deriving instance Show ExceptionWithCallStack
 
-instance Exception IoeWrapper where
-  displayException (IoeWrapper (SomeException exception)) =
+instance Exception ExceptionWithCallStack where
+  displayException (ExceptionWithCallStack (SomeException exception)) =
     Typeable.tyConName (Typeable.typeRepTyCon $ Typeable.typeOf exception)
       <> ": "
       <> displayException exception
@@ -87,7 +87,7 @@ instance Exception IoeWrapper where
 runIO :: IO a -> CIO e a
 runIO action =
   withFrozenCallStack $
-    catchAny (liftIO action) (throwIO . IoeWrapper)
+    catchAny (liftIO action) (throwIO . ExceptionWithCallStack)
 
 -- | Write to stdout and flush it before leaving the exception handler.
 fromStdoutIOCli :: IO a -> CIO e a
