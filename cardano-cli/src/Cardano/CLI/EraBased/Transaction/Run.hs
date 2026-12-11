@@ -250,25 +250,6 @@ runTransactionBuildCmd
             ]
         allAddrHashes = Set.union returnAddrHashes treasuryWithdrawalAddresses
 
-    (balances, _) <-
-      fromEitherIOCli
-        ( executeLocalStateQueryExpr
-            nodeConnInfo
-            Consensus.VolatileTip
-            (queryStakeAddresses eon allAddrHashes networkId)
-        )
-        & fromEitherCIOCli
-        & fromEitherCIOCli
-
-    let unregisteredAddresses =
-          Set.filter
-            (\stakeCred -> Map.notMember (makeStakeAddress networkId stakeCred) balances)
-            allAddrHashes
-
-    unless (null unregisteredAddresses)
-      $ throwCliError
-      $ TxCmdUnregisteredStakeAddress unregisteredAddresses
-
     -- the same collateral input can be used for several plutus scripts
     let filteredTxinsc = nubOrd txinsc
 
@@ -287,16 +268,18 @@ runTransactionBuildCmd
     let inputsThatRequireWitnessing = [input | (input, _) <- txins]
         allTxInputs = inputsThatRequireWitnessing ++ allReferenceInputs ++ filteredTxinsc
 
-    -- Acquire once so balancing, the treasury value, and script-cost output
-    -- all use the same ledger state. Include certificates when querying deposits.
-    ( txEraUtxo
-      , protocolParameters
-      , eraHistory
-      , systemStart
-      , stakePools
-      , stakeDelegDeposits
-      , _
-      , featuredCurrentTreasuryValueM
+    -- Acquire once so address registration, balancing, the treasury value, and
+    -- script-cost output use the same ledger state. Include certificates when querying deposits.
+    ( balances
+      , ( txEraUtxo
+          , protocolParameters
+          , eraHistory
+          , systemStart
+          , stakePools
+          , stakeDelegDeposits
+          , _
+          , featuredCurrentTreasuryValueM
+          )
       ) <-
       fromExceptTCli $
         lift
@@ -307,12 +290,27 @@ runTransactionBuildCmd
               void $
                 testEquality era' nodeEra
                   & hoistMaybe (TxCmdTxNodeEraMismatchError $ NodeEraMismatchError era' nodeEra)
+              (balances, _) <-
+                lift (queryStakeAddresses eon allAddrHashes networkId)
+                  & onLeft (left . TxCmdQueryConvenienceError . QceUnsupportedNtcVersion)
+                  & onLeft (left . TxCmdQueryConvenienceError . QueryEraMismatch)
               let certsToQuery = obtainCommonConstraints currentEra (map fst certsAndMaybeScriptWits)
-              lift (queryStateForBalancedTx era' allTxInputs certsToQuery)
-                & onLeft (left . TxCmdQueryConvenienceError)
+              balancingState <-
+                lift (queryStateForBalancedTx era' allTxInputs certsToQuery)
+                  & onLeft (left . TxCmdQueryConvenienceError)
+              pure (balances, balancingState)
           )
           & onLeft (left . TxCmdQueryConvenienceError . AcqFailure)
           & onLeft left
+
+    let unregisteredAddresses =
+          Set.filter
+            (\stakeCred -> Map.notMember (makeStakeAddress networkId stakeCred) balances)
+            allAddrHashes
+
+    unless (null unregisteredAddresses)
+      $ throwCliError
+      $ TxCmdUnregisteredStakeAddress unregisteredAddresses
 
     let mCurrentTreasuryValue = case includeCurrentTreasuryValue of
           IncludeCurrentTreasuryValue -> unFeatured <$> featuredCurrentTreasuryValueM
@@ -1031,12 +1029,13 @@ runTxBuild
   => [TxIn]
   -- ^ All spending, reference, and collateral inputs included in the query.
   -> UTxO era
+  -- ^ UTxO of the inputs above, queried by the caller together with the state below
   -> LedgerProtocolParameters era
   -> EraHistory
   -> SystemStart
   -> Set PoolId
   -> Map.Map StakeCredential Lovelace
-  -- ^ State queried once by the caller, including certificate deposit refunds.
+  -- ^ Deposit refunds for the transaction's certificates
   -> Maybe ScriptValidity
   -- ^ Mark script as expected to pass or fail validation
   -> [(TxIn, Exp.AnyWitness (Exp.LedgerEra era))]
