@@ -11,6 +11,9 @@ module Cardano.CLI.Compatible.Exception
   , throwCliError
   , fromEitherCli
   , fromEitherIOCli
+  , ExceptionWithCallStack (..)
+  , runIO
+  , fromStdoutIOCli
   , fromExceptTCli
   )
 where
@@ -19,6 +22,7 @@ import Cardano.Api
 
 import RIO
 
+import Data.Typeable qualified as Typeable
 import GHC.Stack
 
 -- | Type alias that enforces the presence of a call stack.
@@ -65,12 +69,39 @@ fromEitherIOCli
   -> m a
 fromEitherIOCli action = withFrozenCallStack $ liftIO action >>= fromEitherCli
 
+-- | A synchronous exception together with the call stack at the IO boundary.
+data ExceptionWithCallStack = HasCallStack => ExceptionWithCallStack SomeException
+
+deriving instance Show ExceptionWithCallStack
+
+instance Exception ExceptionWithCallStack where
+  displayException (ExceptionWithCallStack (SomeException exception)) =
+    Typeable.tyConName (Typeable.typeRepTyCon $ Typeable.typeOf exception)
+      <> ": "
+      <> displayException exception
+      <> "\n"
+      <> prettyCallStack callStack
+
+-- | Run an IO action, attaching the caller's stack to synchronous exceptions.
+-- Asynchronous exceptions propagate unchanged.
+runIO :: IO a -> CIO e a
+runIO action =
+  withFrozenCallStack $
+    catchAny (liftIO action) (throwIO . ExceptionWithCallStack)
+
+-- | Write to stdout and flush it before leaving the exception handler.
+fromStdoutIOCli :: IO a -> CIO e a
+fromStdoutIOCli action =
+  withFrozenCallStack $
+    runIO (action <* hFlush stdout)
+
 fromExceptTCli
-  :: forall e m a
-   . (HasCallStack, MonadIO m, Show e, Typeable e, Error e)
-  => ExceptT e IO a
-  -> m a
-fromExceptTCli = withFrozenCallStack $ fromEitherIOCli . runExceptT
+  :: (Show err, Typeable err, Error err)
+  => ExceptT err IO a
+  -> CIO e a
+fromExceptTCli action = withFrozenCallStack $ do
+  result <- runIO $ runExceptT action
+  fromEitherCli result
 
 fromEitherCIOCli
   :: (Show err, Typeable err, Error err) => CIO e (Either err a) -> CIO e a

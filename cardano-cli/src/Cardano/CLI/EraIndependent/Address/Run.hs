@@ -39,6 +39,7 @@ import Control.Monad (void)
 import Data.ByteString.Char8 qualified as BS
 import Data.Function
 import Data.Maybe (fromMaybe)
+import Data.Text.IO qualified as Text
 import Vary (Vary)
 import Vary qualified
 
@@ -167,8 +168,7 @@ runAddressKeyHashCmd
   -> CIO e ()
 runAddressKeyHashCmd vkeyTextOrFile mOutputFp = do
   vkey <-
-    fromEitherIOCli $
-      readVerificationKeyTextOrFileAnyOf vkeyTextOrFile
+    readVerificationKeyTextOrFileAnyOf vkeyTextOrFile
 
   let hexKeyHash =
         mapSomeAddressVerificationKey
@@ -177,7 +177,7 @@ runAddressKeyHashCmd vkeyTextOrFile mOutputFp = do
 
   case mOutputFp of
     Just fp -> fromEitherIOCli @(FileError ()) $ writeByteStringFile fp hexKeyHash
-    Nothing -> liftIO $ BS.putStrLn hexKeyHash
+    Nothing -> fromStdoutIOCli $ BS.putStrLn hexKeyHash
 
 runAddressBuildCmd
   :: PaymentVerifier
@@ -189,8 +189,7 @@ runAddressBuildCmd paymentVerifier mbStakeVerifier nw mOutFp = do
   outText <- case paymentVerifier of
     PaymentVerifierKey payVkeyTextOrFile -> do
       payVKey <-
-        fromEitherIOCli $
-          readVerificationKeyTextOrFileAnyOf payVkeyTextOrFile
+        readVerificationKeyTextOrFileAnyOf payVkeyTextOrFile
 
       addr <- case payVKey of
         AByronVerificationKey vk ->
@@ -212,7 +211,9 @@ runAddressBuildCmd paymentVerifier mbStakeVerifier nw mOutFp = do
 
       return $ serialiseAddress . makeShelleyAddress nw payCred $ stakeAddressReference
 
-  fromEitherIOCli @(FileError ()) $ writeTextOutput mOutFp outText
+  case mOutFp of
+    Just fp -> fromEitherIOCli @(FileError ()) $ writeTextFile fp outText
+    Nothing -> fromStdoutIOCli $ Text.putStr outText
 
 makeStakeAddressRef
   :: StakeIdentifier

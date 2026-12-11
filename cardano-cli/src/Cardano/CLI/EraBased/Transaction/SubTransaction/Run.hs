@@ -565,7 +565,7 @@ runSubTransactionTxIdCmd
             fromEitherIOCli $ first TxCmdTextEnvError <$> readFileSignedSubTx file
           pure $ Exp.getSignedSubTxId signed
 
-    liftIO $
+    fromStdoutIOCli $
       outputFormat
         & ( id
               . Vary.on (\FormatJson -> LBS.putStrLn $ Json.encodeJson $ TxSubmissionResult subTxId)

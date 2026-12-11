@@ -51,6 +51,7 @@ import Control.Exception
 import System.Environment
 import System.Exit
 import System.IO
+import System.IO.Error (ioeGetHandle, isResourceVanishedError)
 
 -- | An exception handler to use for a program top level, as an alternative to
 -- the default top level handler provided by GHC.
@@ -82,13 +83,18 @@ toplevelExceptionHandler prog = do
   rethrowExitCode :: ExitCode -> IO a
   rethrowExitCode = throwIO
 
-  -- Print all other exceptions
+  -- Let GHC handle stdout broken pipes; report other exceptions.
   handleSomeException :: SomeException -> IO a
-  handleSomeException e = do
-    hFlush stdout
-    progname <- getProgName
-    hPutStr stderr (renderSomeException progname e)
-    throwIO (ExitFailure 1)
+  handleSomeException e
+    | Just ioe <- fromException e
+    , isResourceVanishedError ioe
+    , ioeGetHandle ioe == Just stdout =
+        throwIO ioe
+    | otherwise = do
+        hFlush stdout
+        progname <- getProgName
+        hPutStr stderr (renderSomeException progname e)
+        throwIO (ExitFailure 1)
 
   -- Print the human-readable output of 'displayException' if it differs
   -- from the default output (of 'show'), so that the user/sysadmin
