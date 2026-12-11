@@ -1,18 +1,31 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Test.Cli.Transaction.Build where
 
 import Cardano.Api
+import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Ledger (hashToBytes)
+import Cardano.Api.Ledger qualified as L
+
+import Cardano.CLI.EraBased.Script.Guard.Type (TxGuardRequirements (..))
+import Cardano.CLI.EraBased.Transaction.Run (runTxBuild)
+import Cardano.CLI.Type.Common (TxOutChangeAddress (..))
+import Cardano.CLI.Type.Error.TxCmdError (TxCmdError (..))
+import Cardano.Ledger.Coin qualified as L
+import Cardano.Ledger.Core qualified as L
 
 import Control.Monad (forM_)
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Base16 qualified as Base16
+import Data.Foldable (toList)
 import Data.List (isInfixOf)
 import Data.Map qualified as Map
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as Text
-import Lens.Micro ((^?))
+import Data.Time.Clock.POSIX qualified as Time
+import Lens.Micro ((&), (.~), (^.), (^?))
 import Lens.Micro.Aeson qualified as Aeson
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
@@ -215,3 +228,82 @@ hprop_conway_calculate_plutus_script_cost_offline =
 
     steps <- H.evalMaybe $ executionUnits ^? Aeson.key "steps" . Aeson._Number
     steps === 64100
+
+-- Balancing must use the caller's UTxO and deposit query results without
+-- opening another node connection. Treasury inclusion remains optional.
+hprop_transaction_build_uses_supplied_state :: Property
+hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
+  addressAny <-
+    H.evalMaybe $
+      deserialiseAddress
+        AsAddressAny
+        "addr_test1vqfxq2s8yce3tuhjq9ulu2awuk623hzvtft9z8fh6qelzts49vuqw"
+  address <- H.evalEither $ anyAddressInEra ConwayEra addressAny
+  inputId <-
+    H.evalEither $
+      deserialiseFromRawBytesHex "63e6a9a8e58e48cc025cae04daaed9d36fc7b70bc292721d9f5057ae37b24981"
+  stakeKey <- H.evalIO $ generateSigningKey AsStakeKey
+  eraHistory <-
+    H.evalEither
+      =<< H.evalIO (readFileTextEnvelope (File "test/cardano-cli-test/files/input/preview-era-history.json"))
+  let input = TxIn inputId (TxIx 0)
+      stakeCredential = StakeCredentialByKey $ verificationKeyHash $ getVerificationKey stakeKey
+      deposit = L.Coin 2000000
+      certificate = Exp.makeStakeAddressUnregistrationCertificate @ConwayEra stakeCredential deposit
+      params =
+        (L.PParams L.emptyPParamsIdentity :: L.PParams (Exp.LedgerEra ConwayEra))
+          & L.ppProtocolVersionL .~ L.ProtVer (L.eraProtVerLow @(Exp.LedgerEra ConwayEra)) 0
+          & L.ppMaxTxSizeL .~ 16384
+          & L.ppTxFeePerByteL .~ L.CoinPerByte (L.CompactCoin 44)
+          & L.ppTxFeeFixedL .~ 155381
+      utxo amount =
+        UTxO
+          $ Map.singleton input
+          $ TxOut address (lovelaceToTxOutValue ShelleyBasedEraConway amount) TxOutDatumNone ReferenceScriptNone
+      build suppliedUtxo deposits treasury =
+        runExceptT $
+          runTxBuild @ConwayEra
+            [input]
+            suppliedUtxo
+            (LedgerProtocolParameters params)
+            eraHistory
+            (SystemStart $ Time.posixSecondsToUTCTime 0)
+            mempty
+            deposits
+            Nothing
+            [(input, Exp.AnyKeyWitnessPlaceholder)]
+            []
+            []
+            Nothing
+            Nothing
+            []
+            (TxOutChangeAddress addressAny)
+            (mempty, [])
+            Nothing
+            (TxValidityUpperBound ShelleyBasedEraConway Nothing)
+            [(certificate, Exp.AnyKeyWitnessPlaceholder)]
+            []
+            []
+            []
+            []
+            (ConwayRequiredSigners [])
+            TxAuxScriptsNone
+            TxMetadataNone
+            (Just 2)
+            []
+            []
+            (TxCurrentTreasuryValue <$> treasury)
+            Nothing
+            mempty
+  forM_ [(100000000, deposit, Just 1234567), (200000000, 0, Nothing)] $ \(funding, refund, treasury) -> do
+    let deposits = if refund == 0 then mempty else Map.singleton stakeCredential refund
+    (Exp.UnsignedTx tx, _) <- H.evalEither =<< H.evalIO (build (utxo funding) deposits treasury)
+    let body = tx ^. L.bodyTxL
+        outputValue = sum [output ^. L.coinTxOutL | output <- toList $ body ^. L.outputsTxBodyL]
+    outputValue + body ^. L.feeTxBodyL === funding + refund
+    H.assert $ body ^. L.feeTxBodyL >= 155381
+    body ^. L.currentTreasuryValueTxBodyL === maybe L.SNothing L.SJust treasury
+  missingInput <- H.evalIO $ build mempty mempty Nothing
+  case missingInput of
+    Left TxCmdTxInsDoNotExist{} -> pure ()
+    _ -> H.failure

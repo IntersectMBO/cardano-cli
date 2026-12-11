@@ -1,0 +1,7 @@
+project: cardano-cli
+pr: 1521
+kind:
+  - bugfix
+  - optimisation
+  - compatible
+description: "`transaction build` no longer repeats the era and balancing queries, so balancing, the current treasury value and the `--calculate-plutus-script-cost` output use the same ledger state. `runTxBuild` is now exported and takes the queried state instead of a socket path and network ID."
