@@ -25,15 +25,15 @@ jobs:
       matrix:
         # 9.14.1: GHC 9.14.2 ships containers-0.8.1, which breaks nonempty-containers.
         # Unpin after https://github.com/mstksg/nonempty-containers/pull/25 is released.
-        ghc: ["9.6", "9.10", &ghc-latest "9.12", "9.14.1"]
-        cabal: [&cabal-version "3.18"]
+        ghc: [&ghc-oldest "9.6.7", "9.10.3", &ghc-latest "9.12.4", "9.14.1"]
+        cabal: [&cabal-version "3.18.2.0"]
         os: [ubuntu-latest]
         include:
           # Using include, to make sure there will only be one macOS job, even if the matrix gets expanded later on.
           # We want a single job, because macOS runners are scarce.
           # GHCup does not resolve partial GHC or Cabal versions on macOS ARM.
-          - ghc: "9.6.7"
-            cabal: "3.18.2.0"
+          - ghc: *ghc-oldest
+            cabal: *cabal-version
             # Avoid macOS 26's mismatched SDK/toolchain: tests still terminate
             # without diagnostics after the Command Line Tools workaround.
             # Restore macos-latest once actions/runner-images#14940 is resolved.

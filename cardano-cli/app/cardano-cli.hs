@@ -77,8 +77,8 @@ main = toplevelExceptionHandler $ do
         hPutStrLn stderr $ docToString $ renderAnyCmdError commandText prettyException exception
         exitWith $ ExitFailure 1
 
-      handleIOError :: IoeWrapper -> IO ()
-      handleIOError wrapper@(IoeWrapper exception)
+      handleIOError :: ExceptionWithCallStack -> IO ()
+      handleIOError wrapper@(ExceptionWithCallStack exception)
         -- Check whether the wrapped exception is an IOException.
         | Just ioe <- fromException exception
         -- Broken pipes belong to the ResourceVanished error category.
