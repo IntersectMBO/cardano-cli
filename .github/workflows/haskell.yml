@@ -25,8 +25,8 @@ jobs:
       matrix:
         # 9.14.1: GHC 9.14.2 ships containers-0.8.1, which breaks nonempty-containers.
         # Unpin after https://github.com/mstksg/nonempty-containers/pull/25 is released.
-        ghc: [&ghc-stable "9.6", "9.10", &ghc-latest "9.12", "9.14.1"]
-        cabal: [&cabal-version "3.18"]
+        ghc: [&ghc-stable "9.6.7", "9.10.3", &ghc-latest "9.12.4", "9.14.1"]
+        cabal: [&cabal-version "3.18.2.0"]
         os: [ubuntu-latest]
         include:
           # Using include, to make sure there will only be one macOS job, even if the matrix gets expanded later on.
