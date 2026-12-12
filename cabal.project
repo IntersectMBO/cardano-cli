@@ -74,13 +74,13 @@ semaphore: True
 -- Always write GHC env files, because they are needed for ghci.
 write-ghc-environment-files: always
 
--- Temporary, until cardano-config prints genesis hash mismatches in plain words
+-- Temporary, until cardano-config prints genesis errors in plain words
 -- in a release.
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-config
-  tag: 81a91ebd18cc1af988f95d793d9a2c6ec870211a
-  --sha256: sha256-vLGlr42S2vLkrMufNvU2K2x94Dz1KshIPqB59PqMlKc=
+  tag: 5c115ae8911c5d9e2967f79dc701f433147659e6
+  --sha256: sha256-nFnvRMF5WlsPfhnC/Q8pangiH4dlcBgN7EZu9aJTMCY=
 
 -- IMPORTANT
 -- Do NOT add more source-repository-package stanzas here unless they are strictly
