@@ -135,8 +135,8 @@ if impl(ghc >= 9.14)
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: 46a510b95ee06afb0e2ce89cf9aa0a84181c4d47
-  --sha256: sha256-RA/Z6kUui7IDilaGGU6wSPpS6OnPt5S4w10csOyysGQ=
+  tag: f6bffb1ba7b5a86740f6acc19b229f741118a139
+  --sha256: sha256-69eGAKoFO/nCJdcp8KOzg2KQpz2yuI7N3PBK4M1tF2s=
   subdir:
     cardano-api
     cardano-rpc
