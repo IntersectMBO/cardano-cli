@@ -262,6 +262,7 @@ library
     cardano-config ^>=2.2.2,
     cardano-crypto,
     cardano-crypto-class ^>=2.7,
+    cardano-crypto-leios,
     cardano-crypto-wrapper ^>=1.8,
     cardano-data >=1.1,
     cardano-diffusion:ping ^>=2.0,
