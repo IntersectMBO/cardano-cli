@@ -257,7 +257,7 @@ library
     canonical-json,
     cardano-api ^>=11.13,
     cardano-binary,
-    cardano-config ^>=2.2.2,
+    cardano-config ^>=2.2.2 || ^>=3.0,
     cardano-crypto,
     cardano-crypto-class ^>=2.7,
     cardano-crypto-leios,
