@@ -68,7 +68,7 @@ runHashAnchorDataCmd Cmd.HashAnchorDataCmdArgs{toHash, hashGoal} = do
       | hash /= expectedHash ->
           throwCliError $ HashMismatchedHashError expectedHash hash
       | otherwise -> do
-          liftIO $ putStrLn "Hashes match!"
+          fromStdoutIOCli $ putStrLn "Hashes match!"
     Cmd.HashToFile outFile -> writeHash (Just outFile) hash
     Cmd.HashToStdout -> writeHash Nothing hash
  where
@@ -99,4 +99,4 @@ runHashGenesisFile (GenesisFile fpath) = do
   content <- readFileCli fpath
   let gh :: Crypto.Hash Crypto.Blake2b_256 ByteString
       gh = Crypto.hashWith id content
-  liftIO $ Text.putStrLn (Crypto.hashToTextAsHex gh)
+  fromStdoutIOCli $ Text.putStrLn (Crypto.hashToTextAsHex gh)

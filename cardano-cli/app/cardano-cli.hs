@@ -34,6 +34,7 @@ import           Cardano.CLI.OS.Posix (setFileCreationMask, groupModes, otherMod
 #endif
 
 import           System.Console.Terminal.Size (Window(..), size)
+import           System.IO.Error (ioeGetHandle, isResourceVanishedError)
 import           System.IO (hPutStrLn) 
 
 
@@ -55,25 +56,46 @@ main = toplevelExceptionHandler $ do
 
   co <- Opt.customExecParser dynamicPrefs (opts envCli)
 
-  runRIO co (runClientCommand co) `catch` 
-    (\(e :: CustomCliException) -> do 
-      let commandText = case co of 
-            AnyEraCommand anyEraCommand  -> renderAnyEraCommand anyEraCommand 
-            AddressCommand addrCmds  -> renderAddressCmds addrCmds 
-            ByronCommand{}  -> "" 
-            CompatibleCommands anyCompatCmd -> renderAnyCompatibleCommand  anyCompatCmd
-            HashCmds hashCmds  -> renderHashCmds hashCmds 
-            KeyCommands keyCmds  -> renderKeyCmds keyCmds 
-            NodeCommands nodeCmds  -> renderNodeCmds nodeCmds 
-            QueryCommands queryCmds  -> renderQueryCmds queryCmds 
-            LegacyCmds legacyCmds  -> renderLegacyCommand legacyCmds 
-            CipFormatCmds cipFmtCmds  -> renderCipFormatCmds cipFmtCmds 
-            CliPingCommand{}  -> ""
-            CliDebugCmds{} -> "" 
-            Help{} -> "" 
-            DisplayVersion -> "" 
+  let commandText = case co of
+        AnyEraCommand anyEraCommand -> renderAnyEraCommand anyEraCommand
+        AddressCommand addrCmds -> renderAddressCmds addrCmds
+        ByronCommand{} -> ""
+        CompatibleCommands anyCompatCmd -> renderAnyCompatibleCommand anyCompatCmd
+        HashCmds hashCmds -> renderHashCmds hashCmds
+        KeyCommands keyCmds -> renderKeyCmds keyCmds
+        NodeCommands nodeCmds -> renderNodeCmds nodeCmds
+        QueryCommands queryCmds -> renderQueryCmds queryCmds
+        LegacyCmds legacyCmds -> renderLegacyCommand legacyCmds
+        CipFormatCmds cipFmtCmds -> renderCipFormatCmds cipFmtCmds
+        CliPingCommand{} -> ""
+        CliDebugCmds{} -> ""
+        Help{} -> ""
+        DisplayVersion -> ""
 
-      hPutStrLn stderr $ docToString $ renderAnyCmdError commandText prettyException e
+      reportCommandError :: Exception exception => exception -> IO ()
+      reportCommandError exception = do
+        hPutStrLn stderr $ docToString $ renderAnyCmdError commandText prettyException exception
+        exitWith $ ExitFailure 1
 
-      exitWith $ ExitFailure 1
-    )
+      handleIOError :: ExceptionWithCallStack -> IO ()
+      handleIOError wrapper@(ExceptionWithCallStack exception)
+        -- Check whether the wrapped exception is an IOException.
+        | Just ioe <- fromException exception
+        -- Broken pipes belong to the ResourceVanished error category.
+        , isResourceVanishedError ioe
+        -- Only unwrap failures on stdout, so GHC can handle a closed pipe quietly.
+        , ioeGetHandle ioe == Just stdout = throwIO ioe
+        -- exitWith throws an ExitCode exception; preserve the requested exit status.
+        | Just exitCode <- fromException exception = exitWith exitCode
+        -- Report any other exception with the command and captured call stack.
+        | otherwise = reportCommandError wrapper
+
+  -- After the command succeeds, flush any output it left buffered. The pure ()
+  -- action writes nothing, but fromStdoutIOCli still flushes stdout afterwards.
+  -- Keep this flush inside the error handlers so write failures report the
+  -- command and exit with an error, rather than being lost during shutdown.
+  -- The existing handler still lets closed stdout pipes terminate quietly.
+  runRIO co (runClientCommand co >> fromStdoutIOCli (pure ())) `catches`
+    [ Handler (reportCommandError :: CustomCliException -> IO ())
+    , Handler handleIOError
+    ]

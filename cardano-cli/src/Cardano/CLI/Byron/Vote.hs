@@ -12,7 +12,6 @@ where
 import Cardano.Api
   ( SocketPath
   , deserialiseFromRawBytes
-  , liftIO
   , serialiseToRawBytes
   )
 import Cardano.Api.Byron
@@ -25,10 +24,10 @@ import Cardano.CLI.Byron.UpdateProposal
   )
 import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.Helper (ensureNewFileLBS)
+import Cardano.CLI.Read (readFileCli)
 import Cardano.CLI.Type.Common
 
 import Control.Tracer (stdoutTracer, traceWith)
-import Data.ByteString qualified as BS
 
 runVoteCreation
   :: NetworkId
@@ -41,7 +40,7 @@ runVoteCreation nw sKey upPropFp voteBool outputFp = do
   sK <- fromExceptTCli $ readByronSigningKey NonLegacyByronKeyFormat sKey
   proposal <- readByronUpdateProposal upPropFp
   let vote = makeByronVote nw sK proposal voteBool
-  fromExceptTCli . ensureNewFileLBS outputFp $
+  ensureNewFileLBS outputFp $
     serialiseToRawBytes vote
 
 submitByronVote
@@ -52,11 +51,11 @@ submitByronVote
 submitByronVote nodeSocketPath network voteFp = do
   vote <- readByronVote voteFp
   let genTx = toByronLedgertoByronVote vote
-  liftIO $ traceWith stdoutTracer ("Vote TxId: " ++ condense (txId genTx))
-  fromExceptTCli $ nodeSubmitTx nodeSocketPath network genTx
+  fromStdoutIOCli $ traceWith stdoutTracer ("Vote TxId: " ++ condense (txId genTx))
+  nodeSubmitTx nodeSocketPath network genTx
 
 readByronVote :: FilePath -> CIO e ByronVote
 readByronVote fp = do
-  voteBs <- liftIO $ BS.readFile fp
+  voteBs <- readFileCli fp
   let voteResult = deserialiseFromRawBytes AsByronVote voteBs
   fromEitherCli voteResult

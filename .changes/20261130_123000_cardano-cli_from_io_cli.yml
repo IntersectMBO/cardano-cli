@@ -1,0 +1,6 @@
+description: File, directory and output failures now include the command and caller’s stack. Output failures return an error, while closed stdout pipes remain quiet.
+kind:
+- feature
+- bugfix
+pr: 1515
+project: cardano-cli

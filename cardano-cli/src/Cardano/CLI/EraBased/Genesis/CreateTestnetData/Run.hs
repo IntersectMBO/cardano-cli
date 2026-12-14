@@ -53,6 +53,7 @@ import Cardano.CLI.EraIndependent.Node.Run
   , runNodeKeyGenKesCmd
   , runNodeKeyGenVrfCmd
   )
+import Cardano.CLI.Helper (createDirectoryIfMissingCli)
 import Cardano.CLI.IO.Lazy qualified as Lazy
 import Cardano.CLI.Type.Common
 import Cardano.CLI.Type.Error.GenesisCmdError
@@ -249,7 +250,7 @@ runGenesisCreateTestNetDataCmd
     , systemStart
     , outputDir
     } = do
-    liftIO $ createDirectoryIfMissing False outputDir
+    createDirectoryIfMissingCli False outputDir
     shelleyGenesisInit <-
       fromMaybe shelleyGenesisDefaults
         <$> traverse (fromExceptTCli . decodeShelleyGenesisFile) specShelley
@@ -324,7 +325,7 @@ runGenesisCreateTestNetDataCmd
           skeyColdFile = File @(SigningKey ()) $ committeeDir </> "cc.cold.skey"
           hotArgs = CC.GovernanceCommitteeKeyGenHotCmdArgs eon desiredKeyOutputFormat vkeyHotFile skeyHotFile
           coldArgs = CC.GovernanceCommitteeKeyGenColdCmdArgs eon desiredKeyOutputFormat vkeyColdFile skeyColdFile
-      liftIO $ createDirectoryIfMissing True committeeDir
+      createDirectoryIfMissingCli True committeeDir
       void $
         CC.runGovernanceCommitteeKeyGenHot hotArgs
       (vColdKey, _) <-
@@ -344,7 +345,7 @@ runGenesisCreateTestNetDataCmd
               vkeyFile = File @(VerificationKey ()) $ drepDir </> "drep.vkey"
               skeyFile = File @(SigningKey ()) $ drepDir </> "drep.skey"
               cmd = DRep.GovernanceDRepKeyGenCmdArgs eon desiredKeyOutputFormat vkeyFile skeyFile
-          liftIO $ createDirectoryIfMissing True drepDir
+          createDirectoryIfMissingCli True drepDir
           fst <$> DRep.runGovernanceDRepKeyGenCmd cmd
         Transient ->
           liftIO $
@@ -417,20 +418,21 @@ runGenesisCreateTestNetDataCmd
     (byronGenesis, byronSecrets) <-
       Byron.mkGenesis byronGenesisParameters
 
-    fromExceptTCli $
-      Byron.dumpGenesis (NewDirectory byronOutputDir) byronGenesis byronSecrets
+    Byron.dumpGenesis (NewDirectory byronOutputDir) byronGenesis byronSecrets
 
     -- Move things from byron-gen-command to the nodes' directories
     forM_ [1 .. numPools] $ \index -> do
       let poolDir = mkPoolDir index
           inputIndex = printf "%03d" (index - 1) -- mkGenesis is 0-based
           mkInputFile filePrefix suffix = byronOutputDir </> filePrefix <> inputIndex <> suffix
-      liftIO $ do
+      runIO $
         renameFile (mkInputFile "delegate-keys." ".key") (poolDir </> "byron-delegate.key")
+      runIO $
         renameFile (mkInputFile "delegation-cert." ".json") (poolDir </> "byron-delegation.cert")
 
     -- Install the byron genesis where it's supposed to be
-    liftIO $ renameFile (byronOutputDir </> "genesis.json") (outputDir </> "byron-genesis.json")
+    runIO $
+      renameFile (byronOutputDir </> "genesis.json") (outputDir </> "byron-genesis.json")
     -- Note that we leave some content in the "byron-gen-command" directory:
     -- 1. Deleting a non-empty directory on Windows is hard (yes -> https://github.com/haskell/directory/pull/108)
     -- 2. Users of cardano-testnet may use them
@@ -653,7 +655,7 @@ createDelegateKeys
   -> FilePath
   -> CIO e ()
 createDelegateKeys fmt dir = do
-  liftIO $ createDirectoryIfMissing True dir
+  createDirectoryIfMissingCli True dir
   runGenesisKeyGenDelegateCmd
     Cmd.GenesisKeyGenDelegateCmdArgs
       { Cmd.verificationKeyPath = File @(VerificationKey ()) $ dir </> "key.vkey"
@@ -683,7 +685,7 @@ createDelegateKeys fmt dir = do
 
 createGenesisKeys :: FilePath -> CIO e ()
 createGenesisKeys dir = do
-  liftIO $ createDirectoryIfMissing True dir
+  createDirectoryIfMissingCli True dir
   runGenesisKeyGenGenesisCmd
     GenesisKeyGenGenesisCmdArgs
       { verificationKeyPath = File @(VerificationKey ()) $ dir </> "key.vkey"
@@ -698,7 +700,7 @@ createStakeDelegatorCredentials
        , VerificationKey StakeKey
        )
 createStakeDelegatorCredentials dir = do
-  liftIO $ createDirectoryIfMissing True dir
+  createDirectoryIfMissingCli True dir
   (pvk, _psk) <-
     generateAndWriteKeyFiles desiredKeyOutputFormat AsPaymentKey paymentVK paymentSK
   (svk, _ssk) <-
@@ -712,7 +714,7 @@ createStakeDelegatorCredentials dir = do
 
 createUtxoKeys :: FilePath -> CIO e ()
 createUtxoKeys dir = do
-  liftIO $ createDirectoryIfMissing True dir
+  createDirectoryIfMissingCli True dir
   runGenesisKeyGenUTxOCmd
     Cmd.GenesisKeyGenUTxOCmdArgs
       { Cmd.verificationKeyPath = File @(VerificationKey ()) $ dir </> "utxo.vkey"
@@ -724,7 +726,7 @@ createPoolCredentials
   -> FilePath
   -> CIO e ()
 createPoolCredentials fmt dir = do
-  liftIO $ createDirectoryIfMissing True dir
+  createDirectoryIfMissingCli True dir
   runNodeKeyGenKesCmd $
     Cmd.NodeKeyGenKESCmdArgs
       fmt

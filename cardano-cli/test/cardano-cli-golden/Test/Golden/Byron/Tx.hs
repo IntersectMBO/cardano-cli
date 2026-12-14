@@ -6,6 +6,8 @@ import Cardano.Api
 
 import Cardano.CLI.Byron.Tx
 
+import RIO (runRIO)
+
 import Control.Monad (void)
 import Data.ByteString (ByteString)
 import GHC.Stack
@@ -14,7 +16,6 @@ import Test.Cardano.CLI.Util
 
 import Hedgehog (MonadTest, Property, (===))
 import Hedgehog.Extras.Test.Base qualified as H
-import Hedgehog.Internal.Property (failWith)
 
 hprop_byronTx_legacy :: Property
 hprop_byronTx_legacy =
@@ -66,12 +67,8 @@ hprop_byronTx =
 
     compareByronTxs createdTx expectedTx
 
-getTxByteString :: (MonadTest m, MonadIO m, HasCallStack) => FilePath -> m (ATxAux ByteString)
-getTxByteString txFp = do
-  eATxAuxBS <- liftIO . runExceptT $ readByronTx $ File txFp
-  case eATxAuxBS of
-    Left err -> failWith Nothing . docToString $ renderByronTxError err
-    Right aTxAuxBS -> return aTxAuxBS
+getTxByteString :: (MonadIO m, HasCallStack) => FilePath -> m (ATxAux ByteString)
+getTxByteString txFp = liftIO $ runRIO () $ readByronTx $ File txFp
 
 compareByronTxs :: (MonadTest m, MonadIO m, HasCallStack) => FilePath -> FilePath -> m ()
 compareByronTxs createdTx expectedTx = do

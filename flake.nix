@@ -217,12 +217,16 @@
               ...
             }: let
               cliExe = "${config.hsPkgs.cardano-cli.components.exes.cardano-cli}/bin/cardano-cli${pkgs.stdenv.hostPlatform.extensions.executable}";
+              stdoutTestExe = "${config.hsPkgs.cardano-cli.components.exes.cardano-cli-test-stdout}/bin/cardano-cli-test-stdout${pkgs.stdenv.hostPlatform.extensions.executable}";
               needsQemu =
                 pkgs.stdenv.hostPlatform.isLinux
                 && pkgs.stdenv.hostPlatform != pkgs.stdenv.buildPlatform
                 && pkgs.stdenv.hostPlatform.parsed.cpu.name != pkgs.stdenv.buildPlatform.parsed.cpu.name;
               qemuWrapped = pkgs.buildPackages.writeShellScript "cardano-cli-qemu" ''
                 exec ${pkgs.buildPackages.qemu}/bin/qemu-${pkgs.stdenv.hostPlatform.qemuArch} ${cliExe} "$@"
+              '';
+              stdoutTestQemuWrapped = pkgs.buildPackages.writeShellScript "cardano-cli-test-stdout-qemu" ''
+                exec ${pkgs.buildPackages.qemu}/bin/qemu-${pkgs.stdenv.hostPlatform.qemuArch} ${stdoutTestExe} "$@"
               '';
               exportCliPath =
                 "export CARDANO_CLI=${
@@ -240,6 +244,11 @@
                 "configuration/cardano/mainnet-conway-genesis.json"
               ];
             in {
+              # Cabal puts private executables in libexec; the test runner uses bin.
+              packages.cardano-cli.components.exes.cardano-cli-test-stdout.configureFlags = [
+                "--libexecdir=$out/bin"
+                "--libexecsubdir="
+              ];
               # cardano-cli tests depend on cardano-cli and some config files:
               packages.cardano-cli.components.tests.cardano-cli-golden.preCheck = let
                 # This define files included in the directory that will be passed to `H.getProjectBase` for this test:
@@ -265,6 +274,11 @@
               in
                 ''
                   ${exportCliPath}
+                  export CARDANO_CLI_TEST_STDOUT=${
+                    if needsQemu
+                    then stdoutTestQemuWrapped
+                    else stdoutTestExe
+                  }
                   cp -r ${filteredProjectBase}/* ..
                 ''
                 + (

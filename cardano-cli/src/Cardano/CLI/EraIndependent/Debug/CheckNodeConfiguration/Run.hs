@@ -20,7 +20,7 @@ runCheckNodeConfig (CheckNodeConfigCmdArgs configFile) = do
   _ <-
     fromExceptTCli . modifyError (DebugNodeConfigReadCmdError configFilePath) $
       readNodeConfig configFile
-  liftIO
+  runIO
     $ IO.hPutStrLn IO.stderr
     $ "Successfully checked node configuration file: " <> configFilePath
  where

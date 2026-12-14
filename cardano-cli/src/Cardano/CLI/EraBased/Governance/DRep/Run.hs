@@ -240,7 +240,8 @@ runGovernanceDRepMetadataHashCmd
       Cmd.CheckHash expectedHash
         | metadataHash /= expectedHash ->
             throwCliError $ GovernanceCmdHashMismatchError expectedHash metadataHash
-        | otherwise -> liftIO $ putStrLn "Hashes match!"
+        | otherwise -> fromStdoutIOCli $ do
+            putStrLn "Hashes match!"
       Cmd.HashToFile outFile -> fromExceptTCli $ writeOutput (Just outFile) metadataHash
       Cmd.HashToStdout -> fromExceptTCli $ writeOutput Nothing metadataHash
    where

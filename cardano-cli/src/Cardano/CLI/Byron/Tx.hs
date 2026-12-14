@@ -3,6 +3,8 @@
 {-# LANGUAGE GeneralisedNewtypeDeriving #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE NamedFieldPuns #-}
+{-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Cardano.CLI.Byron.Tx
   ( ByronTxError (..)
@@ -29,6 +31,7 @@ import Cardano.Api.Ledger qualified as L
 
 import Cardano.Binary qualified as Binary
 import Cardano.CLI.Byron.Key (byronWitnessToVerKey)
+import Cardano.CLI.Compatible.Exception
 import Cardano.CLI.Type.Common (TxFile)
 import Cardano.Crypto.Signing qualified as Crypto
 
@@ -82,11 +85,12 @@ prettyAddress (ByronAddress addr) =
     addr
 
 -- TODO: Move to cardano-api
-readByronTx :: TxFile In -> ExceptT ByronTxError IO (Byron.ATxAux ByteString)
+readByronTx :: TxFile In -> CIO e (Byron.ATxAux ByteString)
 readByronTx (File fp) = do
-  txBS <- liftIO $ LB.readFile fp
+  txBS <-
+    LB.fromStrict <$> (fromEitherIOCli @(FileError ()) $ readByteStringFile (File fp))
   case fromCborTxAux txBS of
-    Left e -> left $ TxDeserialisationFailed fp e
+    Left e -> throwCliError $ TxDeserialisationFailed fp e
     Right tx -> pure tx
 
 -- | The 'GenTx' is all the kinds of transactions that can be submitted
@@ -205,7 +209,7 @@ nodeSubmitTx
   :: SocketPath
   -> NetworkId
   -> GenTx ByronBlock
-  -> ExceptT ByronTxError IO ()
+  -> CIO e ()
 nodeSubmitTx nodeSocketPath network gentx = do
   let connctInfo =
         LocalNodeConnectInfo
@@ -213,14 +217,15 @@ nodeSubmitTx nodeSocketPath network gentx = do
           , localNodeNetworkId = network
           , localConsensusModeParams = CardanoModeParams (EpochSlots 21600)
           }
-  res <- liftIO $ submitTxToNodeLocal connctInfo (TxInByronSpecial gentx)
+  res <- runIO $ submitTxToNodeLocal connctInfo (TxInByronSpecial gentx)
   case res of
-    TxSubmitSuccess -> liftIO $ Text.putStrLn "Transaction successfully submitted."
+    TxSubmitSuccess ->
+      fromStdoutIOCli $ Text.putStrLn "Transaction successfully submitted."
     TxSubmitFail reason ->
       case reason of
-        TxValidationErrorInCardanoMode err -> left . ByronTxSubmitError . Text.pack $ show err
-        TxValidationEraMismatch mismatchErr -> left $ ByronTxSubmitErrorEraMismatch mismatchErr
-    TxSubmitError err -> left . ByronTxSubmitError . Text.pack $ show err
+        TxValidationErrorInCardanoMode err -> throwCliError . ByronTxSubmitError . Text.pack $ show err
+        TxValidationEraMismatch mismatchErr -> throwCliError $ ByronTxSubmitErrorEraMismatch mismatchErr
+    TxSubmitError err -> throwCliError . ByronTxSubmitError . Text.pack $ show err
 
   return ()
 
