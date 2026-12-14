@@ -44,6 +44,7 @@ import Cardano.CLI.Type.Common
 import Cardano.CLI.Type.Error.HashCmdError (FetchURLError (..))
 import Cardano.CLI.Type.Error.StakePoolCmdError
 import Cardano.CLI.Type.Key (readVerificationKeyOrFile)
+import Cardano.Crypto.Leios (unLeiosVerificationKey)
 
 import Control.Monad (forM, when)
 import Data.ByteString.Char8 qualified as BS
@@ -196,7 +197,7 @@ runStakePoolBlsRegistrationCertificateCmd
         $ textEnvelopeToJSON (Just registrationCertDesc) registrationCert
    where
     renderBlsKey :: L.BlsKey -> T.Text
-    renderBlsKey = serialiseToBech32 . BlsVerificationKey . L.blsPubKey
+    renderBlsKey = serialiseToBech32 . BlsVerificationKey . unLeiosVerificationKey . L.blsPubKey
 
 runStakePoolDeregistrationCertificateCmd
   :: forall era e
