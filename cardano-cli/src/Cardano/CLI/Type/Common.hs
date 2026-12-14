@@ -403,14 +403,17 @@ mkPoolStates
         stakingCredentials = mempty -- QueryPoolStateResult does not provide delegators
     PoolParams
       { poolParameters =
-          (\deposit -> L.mkStakePoolState currentEpoch L.SNothing deposit stakingCredentials pp) <$> mDeposit
+          (\deposit -> L.mkStakePoolState currentEpoch L.SNothing deposit stakingCredentials (provenBlsKey pp) pp) <$> mDeposit
       , futurePoolParameters = do
           futurePp <- Map.lookup kh qpsrFutureStakePoolParams
           -- Future parameters only take effect at the next epoch boundary.
-          (\deposit -> L.mkStakePoolState (succ currentEpoch) L.SNothing deposit stakingCredentials futurePp)
+          (\deposit -> L.mkStakePoolState (succ currentEpoch) L.SNothing deposit stakingCredentials (provenBlsKey futurePp) futurePp)
             <$> mDeposit
       , retiringEpoch = Map.lookup kh qpsrRetiring
       }
+ where
+  -- The ledger checked each key's proof of possession when the pool registered it.
+  provenBlsKey params = L.sppBlsKey params >>= either (const L.SNothing) L.SJust . L.verifyBlsKey
 
 -- | Pretty printing for pool parameters
 instance ToJSON PoolParams where
