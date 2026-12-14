@@ -139,8 +139,10 @@ library
     Cardano.CLI.EraBased.TextView.Option
     Cardano.CLI.EraBased.TextView.Run
     Cardano.CLI.EraBased.Transaction.Command
-    Cardano.CLI.EraBased.Transaction.Internal.Common
+    Cardano.CLI.EraBased.Transaction.Internal.Account
     Cardano.CLI.EraBased.Transaction.Internal.HashCheck
+    Cardano.CLI.EraBased.Transaction.Internal.ReferenceInput
+    Cardano.CLI.EraBased.Transaction.Internal.TxOut
     Cardano.CLI.EraBased.Transaction.Option
     Cardano.CLI.EraBased.Transaction.Run
     Cardano.CLI.EraBased.Transaction.SubTransaction.Command
@@ -403,7 +405,10 @@ test-suite cardano-cli-test
     unordered-containers,
     yaml,
 
-  build-tool-depends: tasty-discover:tasty-discover
+  build-tool-depends:
+    cardano-cli:cardano-cli,
+    tasty-discover:tasty-discover,
+
   other-modules:
     Test.Cli.AddCostModels
     Test.Cli.Certificates.GenesisKeyDelegationCertificate
