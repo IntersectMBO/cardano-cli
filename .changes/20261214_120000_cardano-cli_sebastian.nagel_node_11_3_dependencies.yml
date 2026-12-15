@@ -2,4 +2,4 @@ project: cardano-cli
 pr: 1525
 kind:
   - compatible
-description: "Build against cardano-api 11.13, ouroboros-network 3.0.0.0 and cardano-diffusion 2.0.0.0."
+description: "Build against cardano-api 11.13, cardano-config 3.0.0.0, ouroboros-network 3.0.0.0 and cardano-diffusion 2.0.0.0."
