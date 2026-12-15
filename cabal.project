@@ -131,29 +131,29 @@ if impl(ghc >= 9.14)
 -- Integration branch for cardano-node 11.3: pins upstream packages that are not
 -- released yet. Bump these between merges and remove them before merging to master.
 
--- cardano-api release-node-11.3.
+-- cardano-api release-node-11.3 with #1441, which ouroboros-consensus main needs.
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: f6bffb1ba7b5a86740f6acc19b229f741118a139
-  --sha256: sha256-69eGAKoFO/nCJdcp8KOzg2KQpz2yuI7N3PBK4M1tF2s=
+  tag: 3bb22fd986df8e7d2212ba997d0fd50d5540d912
+  --sha256: sha256-5ksQqnvSx4tmVxlKXo8rby/udEXTYFshesZ6NPjfXqU=
   subdir:
     cardano-api
     cardano-rpc
 
--- ouroboros-consensus #2588: the proven Leios keys, on #2581, and the
--- cardano-ledger it pins (#6226), with cardano-base master.
+-- ouroboros-consensus main, with the cardano-ledger, cardano-config and
+-- cardano-keys it pins and cardano-base master.
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/ouroboros-consensus
-  tag: eac72853730ec42099d4712dc0bc5d5eff9fcc23
-  --sha256: sha256-H1uTwnJq4/NwAS+ttw2GaTJ3BFPGj6SJXomxgK3Z5x8=
+  tag: 429c2c8b144d036861135278bae9db0069671c01
+  --sha256: sha256-p9wez3/uf7xVFbnAGJ+z2JdpHkbr9Rrk/1cSVE/rNaI=
 
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-ledger
-  tag: ed210768ede6fe807a3f0338b6c223ae9f44029a
-  --sha256: sha256-1Vg2HATbgEp2PUktnfXuQD09vdhFu0YBlxg3eVy2plo=
+  tag: b2fd7fdb01e58f0f3c517cdcdad6ad3645f9cea6
+  --sha256: sha256-C+35tZIPBqMdoa5wPLul9uX+TE0alkaXsKJJUOtO+Cg=
   subdir:
     libs/cardano-data
     libs/cardano-ledger-api
@@ -177,18 +177,22 @@ source-repository-package
     eras/conway/impl
     eras/dijkstra/impl
 
+
+-- cardano-config release-node-11.3: 3.0.0.0 built against ouroboros-network 3.0
+-- and cardano-crypto-class 2.7.
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-config
-  tag: e50871837e949b37084e930c9bf48213765263ad
-  --sha256: sha256-ecSbL1XgfXY8ew9dnVimUwRjPEEaiYAJ3sblPWqly4I=
+  tag: 42f1216a444776fbce623cad2caa37dafecae29b
+  --sha256: sha256-nzOYsWsfjNg2qQgMKTBNBRhHKQG1yFyz600I8IOdfWc=
 
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-base
-  tag: 0e09588551fc519720cba17d1016c2f25666aff6
-  --sha256: sha256-TA3c9D4YPWzNE7HF/xNe7o2nEk7V5mo2jS5tdVo/iV4=
+  tag: 549129593eaeaaa200e6278f589039a36889628a
+  --sha256: sha256-5f6s4gZrD8wtfY3Uw6vmOJ5YcqxE6Vz1RSs6KjRAJWc=
   subdir:
+    cardano-base
     cardano-crypto-class
     cardano-crypto-leios
 
@@ -196,19 +200,17 @@ source-repository-package
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-keys
-  tag: d51b14a7b796972382b0705a13a10c536049f924
-  --sha256: sha256-rwH4hr5LOgLTYlj8cUULhRaltd2FA5sajtv7qRFxVtw=
+  tag: 112953f2468104dbdaaf18b6e26725e96a703d35
+  --sha256: sha256-Hbss8IDa9PlE6gyH1R3WcHFtYAol39ZwkfGZHfC2nlo=
   subdir: cardano-keys
 
--- ouroboros-consensus still carries version 5.0.
-allow-older: *:ouroboros-consensus
+-- Until cardano-api release-node-11.3 builds against ouroboros-consensus main.
+allow-newer:
+    , cardano-api:cardano-config
+    , cardano-api:ouroboros-consensus
 
 -- As ouroboros-consensus does.
 allow-newer:
-    , cardano-config:cardano-crypto-class
     , kes-agent:cardano-crypto-class
-    , cardano-keys:cardano-ledger-core
-    , cardano-keys:cardano-ledger-shelley
-    , cardano-keys:cardano-protocol
     , kes-agent:network-mux
     , kes-agent:ouroboros-network
