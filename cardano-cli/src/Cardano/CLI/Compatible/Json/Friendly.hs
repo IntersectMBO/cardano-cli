@@ -43,6 +43,7 @@ import Cardano.Api.Ledger qualified as Alonzo
 import Cardano.Api.Ledger qualified as L
 import Cardano.Api.Ledger qualified as Ledger
 
+import Cardano.Base.Bytes (byteArrayFromShortByteString)
 import Cardano.CLI.Compatible.Exception (CIO, fromEitherIOCli)
 import Cardano.CLI.Json.Encode qualified as Json
 import Cardano.CLI.Orphan ()
@@ -930,7 +931,9 @@ friendlyAuxScripts era body =
 
 friendlyUndecodedPlutusScript :: Exp.UndecodedPlutusScript -> Aeson.Value
 friendlyUndecodedPlutusScript (Exp.UndecodedPlutusScript version (PlutusScriptSerialised bytes)) =
-  friendlyPlutusScript (toAlonzoLanguage (AnyPlutusScriptVersion version)) (L.PlutusBinary bytes)
+  friendlyPlutusScript
+    (toAlonzoLanguage (AnyPlutusScriptVersion version))
+    (L.PlutusBinary (byteArrayFromShortByteString bytes))
 
 friendlyDRep :: L.DRep -> Aeson.Value
 friendlyDRep L.DRepAlwaysAbstain = "alwaysAbstain"
