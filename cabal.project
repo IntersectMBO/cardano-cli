@@ -131,12 +131,12 @@ if impl(ghc >= 9.14)
 -- Integration branch for cardano-node 11.3: pins upstream packages that are not
 -- released yet. Bump these between merges and remove them before merging to master.
 
--- cardano-api release-node-11.3 with #1441, which ouroboros-consensus main needs.
+-- cardano-api #1441 on release-node-11.3, which builds against ouroboros-consensus main.
 source-repository-package
   type: git
-  location: https://github.com/IntersectMBO/cardano-api
-  tag: 3bb22fd986df8e7d2212ba997d0fd50d5540d912
-  --sha256: sha256-5ksQqnvSx4tmVxlKXo8rby/udEXTYFshesZ6NPjfXqU=
+  location: https://github.com/SundaeSwap-finance/cardano-api
+  tag: db8400bf8ddd5f34f09ab5091a0c1a9004660978
+  --sha256: sha256-ViPEXPOtAvPh732ZnJxAQtFm5RrWMqggEerJlRhjzbA=
   subdir:
     cardano-api
     cardano-rpc
@@ -203,11 +203,6 @@ source-repository-package
   tag: 112953f2468104dbdaaf18b6e26725e96a703d35
   --sha256: sha256-Hbss8IDa9PlE6gyH1R3WcHFtYAol39ZwkfGZHfC2nlo=
   subdir: cardano-keys
-
--- Until cardano-api release-node-11.3 builds against ouroboros-consensus main.
-allow-newer:
-    , cardano-api:cardano-config
-    , cardano-api:ouroboros-consensus
 
 -- As ouroboros-consensus does.
 allow-newer:
