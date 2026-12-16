@@ -131,22 +131,21 @@ if impl(ghc >= 9.14)
 -- Integration branch for cardano-node 11.3: pins upstream packages that are not
 -- released yet. Bump these between merges and remove them before merging to master.
 
--- cardano-api #1441 on release-node-11.3, which builds against ouroboros-consensus main.
+-- Points to cardano-api/release-node-11.3
 source-repository-package
   type: git
-  location: https://github.com/SundaeSwap-finance/cardano-api
-  tag: db8400bf8ddd5f34f09ab5091a0c1a9004660978
+  location: https://github.com/IntersectMBO/cardano-api
+  tag: d2e443c05617c1bbc9b9c30e915789af6b44d25c
   --sha256: sha256-ViPEXPOtAvPh732ZnJxAQtFm5RrWMqggEerJlRhjzbA=
   subdir:
     cardano-api
     cardano-rpc
 
--- ouroboros-consensus main, with the cardano-ledger, cardano-config and
--- cardano-keys it pins and cardano-base master.
+-- Points to ouroboros-consensus/main
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/ouroboros-consensus
-  tag: 429c2c8b144d036861135278bae9db0069671c01
+  tag: cab2a1ca2adc6e8298e557bba717e9cc5a1ef064
   --sha256: sha256-p9wez3/uf7xVFbnAGJ+z2JdpHkbr9Rrk/1cSVE/rNaI=
 
 source-repository-package
@@ -177,26 +176,25 @@ source-repository-package
     eras/conway/impl
     eras/dijkstra/impl
 
-
--- cardano-config release-node-11.3: 3.0.0.0 built against ouroboros-network 3.0
--- and cardano-crypto-class 2.7.
+-- cardano-config/release-node-11.3, which builds against ouroboros-network
+-- 3.0.0.0 and cardano-crypto-class 2.7
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-config
-  tag: 42f1216a444776fbce623cad2caa37dafecae29b
   --sha256: sha256-nzOYsWsfjNg2qQgMKTBNBRhHKQG1yFyz600I8IOdfWc=
+  tag: 42f1216a444776fbce623cad2caa37dafecae29b
 
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-base
-  tag: 549129593eaeaaa200e6278f589039a36889628a
-  --sha256: sha256-5f6s4gZrD8wtfY3Uw6vmOJ5YcqxE6Vz1RSs6KjRAJWc=
+  tag: 8fc9b8199ce6f7c480a33bad973f8bde1d34ab28
+  --sha256: sha256-Xmsk+N+HmDaKVXPvlLwwXpj5NUa5gkSCs/3Qb9D+YjI=
   subdir:
     cardano-base
     cardano-crypto-class
     cardano-crypto-leios
 
--- cardano-keys release-node-11.3, which builds against cardano-crypto-class 2.7.
+-- cardano-keys/release-node-11.3, which builds against cardano-crypto-class 2.7.
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-keys
