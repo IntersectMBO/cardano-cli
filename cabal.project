@@ -135,8 +135,8 @@ if impl(ghc >= 9.14)
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: d2e443c05617c1bbc9b9c30e915789af6b44d25c
-  --sha256: sha256-ViPEXPOtAvPh732ZnJxAQtFm5RrWMqggEerJlRhjzbA=
+  tag: 045e2d86d52f0848030aea9d7566688563ff6a4c
+  --sha256: sha256-7/FMQE+W0HVxM1vf1d20E+VgVXJwyeYbhsorhXTaBBA=
   subdir:
     cardano-api
     cardano-rpc
@@ -146,7 +146,7 @@ source-repository-package
   type: git
   location: https://github.com/IntersectMBO/ouroboros-consensus
   tag: cab2a1ca2adc6e8298e557bba717e9cc5a1ef064
-  --sha256: sha256-p9wez3/uf7xVFbnAGJ+z2JdpHkbr9Rrk/1cSVE/rNaI=
+  --sha256: sha256-7hNEG4zmh2gQGipvplcAo7D41M1rMPSzVOR8Faja8fY=
 
 source-repository-package
   type: git
@@ -176,13 +176,13 @@ source-repository-package
     eras/conway/impl
     eras/dijkstra/impl
 
--- cardano-config/release-node-11.3, which builds against ouroboros-network
--- 3.0.0.0 and cardano-crypto-class 2.7
+-- cardano-config#57 until the cardano-config-3.0.0.0 revision (CHaP#1560) allows
+-- ouroboros-network 3.0 and cardano-crypto-class 2.7.
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-config
-  --sha256: sha256-nzOYsWsfjNg2qQgMKTBNBRhHKQG1yFyz600I8IOdfWc=
-  tag: 42f1216a444776fbce623cad2caa37dafecae29b
+  tag: 79a8f979ec2d6fee90b0ad7504cb3d8fa01c9b6d
+  --sha256: sha256-PXbheUJGQj4ECkFMg91CkyPMk9OBofxkANalpTKqhFw=
 
 source-repository-package
   type: git
