@@ -304,7 +304,7 @@ selectPoolParameters origin poolId choice poolStates =
         warnAboutRetirement poolState
         pure
           ( currentParameters network poolState
-          , renderBlsVerKey . L.bksKey <$> L.strictMaybeToMaybe (L.qrspsBlsKey poolState)
+          , renderBlsVerKey . L.qrbksKey <$> L.strictMaybeToMaybe (L.qrspsBlsKeyState poolState)
           )
       PoolStatePendingParameters -> do
         pendingParams <-

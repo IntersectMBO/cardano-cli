@@ -154,8 +154,8 @@ source-repository-package
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-ledger
-  tag: b2fd7fdb01e58f0f3c517cdcdad6ad3645f9cea6
-  --sha256: sha256-C+35tZIPBqMdoa5wPLul9uX+TE0alkaXsKJJUOtO+Cg=
+  tag: 8261c3ff482d0c081d332144a2f8d90ddda480d1
+  --sha256: sha256-Mz1zJUvKqo7tN5RazK+FKE5g2IEYjWbDehfFeD0dXJg=
   subdir:
     libs/cardano-data
     libs/cardano-ledger-api

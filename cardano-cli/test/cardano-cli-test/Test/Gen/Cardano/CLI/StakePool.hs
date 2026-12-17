@@ -74,7 +74,7 @@ genQueryResultStakePoolState = do
   -- The proof of possession of a generated key is valid, so verifying it cannot fail.
   blsKey <-
     genOptional $
-      L.BlsKeyState . either error id . L.verifyBlsKey . toLedgerBlsKey
+      L.QueryResultBlsKeyState . either error id . L.verifyBlsKey . toLedgerBlsKey
         <$> genSigningKey AsBlsKey
         <*> genEpochNo
   delegators <-
@@ -87,7 +87,7 @@ genQueryResultStakePoolState = do
   pure
     L.QueryResultStakePoolState
       { L.qrspsVrf = L.sppVrf params
-      , L.qrspsBlsKey = L.maybeToStrictMaybe blsKey
+      , L.qrspsBlsKeyState = L.maybeToStrictMaybe blsKey
       , L.qrspsPledge = L.sppPledge params
       , L.qrspsCost = L.sppCost params
       , L.qrspsMargin = L.sppMargin params

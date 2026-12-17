@@ -69,6 +69,13 @@ instance FromJSON (L.QueryResultStakePoolState era) where
       <*> o .: "retiring"
       <*> o .: "futureStakePoolParams"
 
+-- TODO: upstream to cardano-ledger next to the ToJSON instance of QueryResultBlsKeyState.
+instance FromJSON L.QueryResultBlsKeyState where
+  parseJSON = withObject "QueryResultBlsKeyState" $ \o ->
+    L.QueryResultBlsKeyState
+      <$> o .: "key"
+      <*> o .: "registeredIn"
+
 instance ToJSON HashableScriptData where
   toJSON hsd =
     object

@@ -25,7 +25,7 @@ type TestEra = Exp.DijkstraEra
 hprop_query_result_stake_pool_state_json_round_trip :: Property
 hprop_query_result_stake_pool_state_json_round_trip = H.property $ do
   poolState <- forAll $ genQueryResultStakePoolState @TestEra
-  coverPresence "bls key" $ L.qrspsBlsKey poolState
+  coverPresence "bls key" $ L.qrspsBlsKeyState poolState
   coverPresence "metadata" $ L.qrspsMetadata poolState
   coverPresence "delegators" $ L.qrspsDelegators poolState
   H.cover 4 "delegators present and empty" $
