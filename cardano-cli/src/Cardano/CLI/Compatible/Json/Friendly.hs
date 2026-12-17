@@ -892,16 +892,16 @@ friendlyValue v =
 
   friendlyAssets = Map.mapKeys friendlyAssetName
 
-  friendlyAssetName = \case
-    UnsafeAssetName "" -> "default asset"
-    name@(UnsafeAssetName nameBS) ->
-      "asset " <> serialiseToRawBytesHexText name <> nameAsciiSuffix
-     where
-      nameAsciiSuffix
-        | nameIsAscii = " (" <> nameAscii <> ")"
-        | otherwise = ""
-      nameIsAscii = BSC.all (\c -> isAscii c && isAlphaNum c) nameBS
-      nameAscii = Text.pack $ BSC.unpack nameBS
+  friendlyAssetName name
+    | BSC.null nameBS = "default asset"
+    | otherwise = "asset " <> serialiseToRawBytesHexText name <> nameAsciiSuffix
+   where
+    nameBS = serialiseToRawBytes name
+    nameAsciiSuffix
+      | nameIsAscii = " (" <> nameAscii <> ")"
+      | otherwise = ""
+    nameIsAscii = BSC.all (\c -> isAscii c && isAlphaNum c) nameBS
+    nameAscii = Text.pack $ BSC.unpack nameBS
 
 friendlyMetadata :: TxMetadata -> Aeson.Value
 friendlyMetadata (TxMetadata metadata)
