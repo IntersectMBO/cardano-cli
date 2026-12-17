@@ -15,6 +15,8 @@ name: Release Upload
 #
 #    This job uses `--builders "" --max-jobs 0` to ensure the assets are downloaded
 #    from the IOG cache.
+#    An evaluation step before the download allows local builds, because haskell.nix may build
+#    import-from-derivation inputs that are not cached.
 # 3. The "create_release" job downloads the artifacts and attaches them to the target release.
 # 4. The "delete_ci_branch" job deletes the ci/ branch from step 1, if this run pushed one.
 #    It also runs when an earlier job failed or the run was cancelled, so that the branch
@@ -171,6 +173,7 @@ jobs:
   pull:
     needs: [wait_for_hydra]
     strategy:
+      fail-fast: false
       matrix:
         # TODO generalize
         arch: [x86_64-linux, aarch64-darwin, aarch64-linux, win64]
@@ -191,7 +194,7 @@ jobs:
         run: |
           nix flake metadata "$FLAKE_REF"
           nix flake metadata "$FLAKE_REF" --json | jq -r '"LOCKED_URL=\(.url)"' >> "$GITHUB_ENV"
-      - name: Build
+      - name: Select derivation
         env:
           ARCH: ${{ matrix.arch }}
         run: |
@@ -215,7 +218,20 @@ jobs:
               ;;
           esac
           derivation+=".packages.cardano-cli:exe:cardano-cli"
-          nix build --builders "" --max-jobs 0 "$LOCKED_URL#$derivation"
+          echo "DERIVATION=$derivation" >> "$GITHUB_ENV"
+      - name: Evaluate (local IFD builds allowed)
+        # Import from derivation may build locally, which "Fetch binaries from cache" forbids.
+        timeout-minutes: 30
+        run: |
+          # The leading "." makes nix skip its packages.<system> lookup.
+          drv=$(nix eval --raw --builders "" --max-jobs auto "$LOCKED_URL#.$DERIVATION.drvPath")
+          echo "DRV_PATH=$drv" >> "$GITHUB_ENV"
+      - name: Fetch binaries from cache
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          # Build the derivation evaluated above, so nothing is evaluated twice.
+          nix build --builders "" --max-jobs 0 "$DRV_PATH^out"
           tree result
           case "$ARCH" in
             "win64")
