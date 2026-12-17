@@ -1,5 +1,55 @@
 # Changelog for cardano-cli
 
+## 11.8.0.0 -- 2026-12-17
+
+- `transaction build` no longer repeats the era and balancing queries, so balancing, the current treasury value and the `--calculate-plutus-script-cost` output use the same ledger state. `runTxBuild` is now exported and takes the queried state instead of a socket path and network ID.
+  (bugfix, optimisation, compatible)
+  [PR 1521](https://github.com/intersectmbo/cardano-cli/pull/1521)
+
+- Signing keys from `node key-gen-KES`, `node key-gen-VRF` and `node key-gen-BLS` can be written into the output file itself, instead of replacing the file, by giving it with `--signing-key-file-in-place` instead of `--signing-key-file` (in library code, wrap the `skeyFile` field of `NodeKeyGenKESCmdArgs`, `NodeKeyGenVRFCmdArgs` and `NodeKeyGenBLSCmdArgs` in `SigningKeyToFile`).
+  (breaking, feature)
+  [PR 1516](https://github.com/intersectmbo/cardano-cli/pull/1516)
+
+- Signing keys in bech32 from `node key-gen-KES` and `node key-gen-VRF` given with `--signing-key-file` replace the file with a new one readable only by its owner, like those in text envelope format, instead of being written into the existing file.
+  (bugfix)
+  [PR 1516](https://github.com/intersectmbo/cardano-cli/pull/1516)
+
+- File, directory and output failures now include the command and caller’s stack. Output failures return an error, while closed stdout pipes remain quiet.
+  (feature, bugfix)
+  [PR 1515](https://github.com/intersectmbo/cardano-cli/pull/1515)
+
+- Signing keys from `node key-gen-KES`, `node key-gen-VRF` and `node key-gen-BLS` can be written to `/dev/stdout`, and output files given as `-` are written to standard output.
+  (bugfix, feature)
+  [PR 1514](https://github.com/intersectmbo/cardano-cli/pull/1514)
+
+- The estimated fee from `transaction build` is printed to standard error instead of standard output, so that an output file given as `-` is the only thing on standard output; read the fee from standard error.
+  (breaking)
+  [PR 1514](https://github.com/intersectmbo/cardano-cli/pull/1514)
+
+- `transaction view` prints `auxiliary scripts` as a list with one entry for each script, in the format of the `script data` of a witness set script, instead of one string of Haskell `show` text. Update scripts that read it.
+  (breaking)
+  [PR 1509](https://github.com/intersectmbo/cardano-cli/pull/1509)
+
+- `governance action view` fails when it cannot write its output, instead of ignoring the error. The `friendly*` functions in `Cardano.CLI.Compatible.Json.Friendly` throw on a write error instead of returning `Either`.
+  (breaking, bugfix)
+  [PR 1509](https://github.com/intersectmbo/cardano-cli/pull/1509)
+
+- `transaction view` prints native scripts, in `scripts` and `auxiliary scripts`, as JSON in the format of script files instead of text. This fixes a crash on Dijkstra native scripts that have a guard, and sub-scripts are printed in their order instead of reversed. Update scripts that read them.
+  (breaking, bugfix)
+  [PR 1509](https://github.com/intersectmbo/cardano-cli/pull/1509)
+
+- Accept BLS signing keys, in text envelope and bech32 form, in `key verification-key`.
+  (bugfix)
+  [PR 1502](https://github.com/intersectmbo/cardano-cli/pull/1502)
+
+- `transaction view` also reads signed and unsigned sub-transaction files, with `--tx-file` or `--tx-body-file`.
+  (feature)
+  [PR 1496](https://github.com/intersectmbo/cardano-cli/pull/1496)
+
+- Show guards and required top-level guards in `transaction view`.
+  (feature)
+  [PR 1494](https://github.com/intersectmbo/cardano-cli/pull/1494)
+
 ## 11.7.0.0 -- 2026-11-05
 
 - Bump cardano-api to 11.12.0 and add Dijkstra protocol parameter options to governance action create-protocol-parameters-update for the minimum pool margin, maximum pledge leverage, Peras parameters, and reference-input costs. --no-max-pledge-leverage and --no-peras-bootstrap-round propose setting those optional parameters to no value.
