@@ -13,8 +13,8 @@ repository cardano-haskell-packages
 -- See CONTRIBUTING for information about these, including some Nix commands
 -- you need to run if you change them
 index-state:
-  , hackage.haskell.org 2026-09-29T11:48:37Z
-  , cardano-haskell-packages 2026-12-11T21:41:42Z
+  , hackage.haskell.org 2026-12-17T08:38:45Z
+  , cardano-haskell-packages 2026-12-17T00:55:19Z
 
 packages:
   cardano-cli
@@ -37,6 +37,9 @@ if impl(ghc < 9.14)
   constraints:
     -- haskell.nix patch does not work for 1.6.8
     , any.crypton-x509-system (< 1.6.8 || >= 1.7)
+    -- ghc-paths 0.1.0.13 switched to build-type: Hooks, which haskell.nix builds
+    -- as a plain Setup.hs that sees both GHC 9.6's Cabal 3.10 and Cabal 3.16.
+    , any.ghc-paths < 0.1.0.13
 
 if os(windows)
   constraints: time ^>=1.14
@@ -135,8 +138,8 @@ if impl(ghc >= 9.14)
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: 045e2d86d52f0848030aea9d7566688563ff6a4c
-  --sha256: sha256-7/FMQE+W0HVxM1vf1d20E+VgVXJwyeYbhsorhXTaBBA=
+  tag: d178871f55b9adbe7eac1e4a4de321a4e64f9eb0
+  --sha256: sha256-b+MXhHmy2TqUvEmOQyoHtvoUslcPcsiNQ2RNcphCTow=
   subdir:
     cardano-api
     cardano-rpc
@@ -145,8 +148,8 @@ source-repository-package
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/ouroboros-consensus
-  tag: cab2a1ca2adc6e8298e557bba717e9cc5a1ef064
-  --sha256: sha256-7hNEG4zmh2gQGipvplcAo7D41M1rMPSzVOR8Faja8fY=
+  tag: 828f5bec437607566c6fa00948468eda82007660
+  --sha256: sha256-ClIBzZ60woTXFHSXGVMcAMXq1eG6GqGo8AbfDc+HnzY=
 
 source-repository-package
   type: git
@@ -176,24 +179,6 @@ source-repository-package
     eras/conway/impl
     eras/dijkstra/impl
 
--- cardano-config#57 until the cardano-config-3.0.0.0 revision (CHaP#1560) allows
--- ouroboros-network 3.0 and cardano-crypto-class 2.7.
-source-repository-package
-  type: git
-  location: https://github.com/IntersectMBO/cardano-config
-  tag: 79a8f979ec2d6fee90b0ad7504cb3d8fa01c9b6d
-  --sha256: sha256-PXbheUJGQj4ECkFMg91CkyPMk9OBofxkANalpTKqhFw=
-
-source-repository-package
-  type: git
-  location: https://github.com/IntersectMBO/cardano-base
-  tag: 8fc9b8199ce6f7c480a33bad973f8bde1d34ab28
-  --sha256: sha256-Xmsk+N+HmDaKVXPvlLwwXpj5NUa5gkSCs/3Qb9D+YjI=
-  subdir:
-    cardano-base
-    cardano-crypto-class
-    cardano-crypto-leios
-
 -- cardano-keys/release-node-11.3, which builds against cardano-crypto-class 2.7.
 source-repository-package
   type: git
@@ -201,9 +186,3 @@ source-repository-package
   tag: 112953f2468104dbdaaf18b6e26725e96a703d35
   --sha256: sha256-Hbss8IDa9PlE6gyH1R3WcHFtYAol39ZwkfGZHfC2nlo=
   subdir: cardano-keys
-
--- As ouroboros-consensus does.
-allow-newer:
-    , kes-agent:cardano-crypto-class
-    , kes-agent:network-mux
-    , kes-agent:ouroboros-network
