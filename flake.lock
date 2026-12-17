@@ -3,16 +3,16 @@
     "CHaP": {
       "flake": false,
       "locked": {
-        "lastModified": 1797470723,
-        "narHash": "sha256-oPOEVkrqe1kssf8NHuVuqDc0EAcB8tXZIHXeIsdCnbs=",
+        "lastModified": 1797519542,
+        "narHash": "sha256-B0qA9StMu0P2jDbyb1l/jMXn07bUE0WRITRA9+tc378=",
         "owner": "intersectmbo",
         "repo": "cardano-haskell-packages",
-        "rev": "e85bbb54beb087337a2d74e83b45a1c5ea41f56a",
+        "rev": "46ea6d76b864cb4e2aa4bafd0c4fae3406e9da16",
         "type": "github"
       },
       "original": {
         "owner": "intersectmbo",
-        "ref": "repo",
+        "ref": "index-only",
         "repo": "cardano-haskell-packages",
         "type": "github"
       }
