@@ -1,0 +1,5 @@
+description: Print a genesis file that cannot be read or decoded in `debug check-node-configuration` in words, instead of the Haskell error value.
+kind:
+- bugfix
+pr: 1512
+project: cardano-cli
