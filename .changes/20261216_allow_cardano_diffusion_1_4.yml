@@ -1,6 +1,0 @@
-project: cardano-cli
-pr: 1527
-kind:
-  - maintenance
-description: |
-  Allow cardano-diffusion 1.4.
