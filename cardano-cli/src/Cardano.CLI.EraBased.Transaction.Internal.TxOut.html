@@ -1,0 +1,94 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-pragma">{-# LANGUAGE RankNTypes #-}</span><span>
+</span><span id="line-2"></span><span class="hs-pragma">{-# LANGUAGE ScopedTypeVariables #-}</span><span>
+</span><span id="line-3"></span><span class="hs-pragma">{-# LANGUAGE TypeApplications #-}</span><span>
+</span><span id="line-4"></span><span>
+</span><span id="line-5"></span><span class="hs-keyword">module</span><span> </span><span class="annot"><a href="Cardano.CLI.EraBased.Transaction.Internal.TxOut.html"><span class="hs-identifier">Cardano.CLI.EraBased.Transaction.Internal.TxOut</span></a></span><span>
+</span><span id="line-6"></span><span>  </span><span class="hs-special">(</span><span> </span><span class="annot"><a href="Cardano.CLI.EraBased.Transaction.Internal.TxOut.html#toTxOutInEra"><span class="hs-identifier">toTxOutInEra</span></a></span><span>
+</span><span id="line-7"></span><span>  </span><span class="hs-special">)</span><span>
+</span><span id="line-8"></span><span class="hs-keyword">where</span><span>
+</span><span id="line-9"></span><span>
+</span><span id="line-10"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.html"><span class="hs-identifier">Cardano.Api</span></a></span><span>
+</span><span id="line-11"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.html"><span class="hs-identifier">Cardano.Api.Experimental</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#obtainCommonConstraints"><span class="hs-identifier">obtainCommonConstraints</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-12"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.html"><span class="hs-identifier">Cardano.Api.Experimental</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Exp</span></span><span>
+</span><span id="line-13"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Tx.html"><span class="hs-identifier">Cardano.Api.Experimental.Tx</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Exp</span></span><span>
+</span><span id="line-14"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Ledger.html"><span class="hs-identifier">Cardano.Api.Ledger</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span>
+</span><span id="line-15"></span><span>
+</span><span id="line-16"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html"><span class="hs-identifier">Cardano.CLI.Compatible.Exception</span></a></span><span>
+</span><span id="line-17"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html"><span class="hs-identifier">Cardano.CLI.Compatible.Transaction.TxOut</span></a></span><span>
+</span><span id="line-18"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html"><span class="hs-identifier">Cardano.CLI.Type.Common</span></a></span><span>
+</span><span id="line-19"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.23.0.0-902da5620edea75537e206496f74c5ef1600a3644caaaeb89bb03262b3ad6d22/share/doc/html/src/Cardano.Ledger.Hashes.html"><span class="hs-identifier">Cardano.Ledger.Hashes</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.23.0.0-902da5620edea75537e206496f74c5ef1600a3644caaaeb89bb03262b3ad6d22/share/doc/html/src/Cardano.Ledger.Hashes.html#DataHash"><span class="hs-identifier">DataHash</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-20"></span><span>
+</span><span id="line-21"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Strict.html"><span class="hs-identifier">Data.Map.Strict</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Map</span></span><span>
+</span><span id="line-22"></span><span>
+</span><span id="line-23"></span><span class="annot"><a href="Cardano.CLI.EraBased.Transaction.Internal.TxOut.html#toTxOutInEra"><span class="hs-identifier hs-type">toTxOutInEra</span></a></span><span>
+</span><span id="line-24"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="hs-keyword">forall</span><span> </span><span id="local-6989586621682419913"><span class="annot"><a href="#local-6989586621682419913"><span class="hs-identifier hs-type">era</span></a></span></span><span> </span><span id="local-6989586621682419916"><span class="annot"><a href="#local-6989586621682419916"><span class="hs-identifier hs-type">e</span></a></span></span><span>
+</span><span id="line-25"></span><span>   </span><span class="hs-operator">.</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#IsEra"><span class="hs-identifier hs-type">Exp.IsEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682419913"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-26"></span><span>  </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutAnyEra"><span class="hs-identifier hs-type">TxOutAnyEra</span></a></span><span>
+</span><span id="line-27"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682419916"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Tx.Internal.BodyContent.html#TxOut"><span class="hs-identifier hs-type">Exp.TxOut</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#LedgerEra"><span class="hs-identifier hs-type">Exp.LedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682419913"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Internal.html#Map"><span class="hs-identifier hs-type">Map.Map</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.23.0.0-902da5620edea75537e206496f74c5ef1600a3644caaaeb89bb03262b3ad6d22/share/doc/html/src/Cardano.Ledger.Hashes.html#DataHash"><span class="hs-identifier hs-type">DataHash</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.23.0.0-902da5620edea75537e206496f74c5ef1600a3644caaaeb89bb03262b3ad6d22/share/doc/html/src/Cardano.Ledger.Plutus.Data.html#Data"><span class="hs-identifier hs-type">L.Data</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#LedgerEra"><span class="hs-identifier hs-type">Exp.LedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682419913"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-28"></span><span id="toTxOutInEra"><span class="annot"><span class="annottext">toTxOutInEra :: forall era e.
+IsEra era =&gt;
+TxOutAnyEra
+-&gt; CIO
+     e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era)))
+</span><a href="Cardano.CLI.EraBased.Transaction.Internal.TxOut.html#toTxOutInEra"><span class="hs-identifier hs-var hs-var">toTxOutInEra</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutAnyEra"><span class="hs-identifier hs-type">TxOutAnyEra</span></a></span><span> </span><span id="local-6989586621682420036"><span class="annot"><span class="annottext">AddressAny
+</span><a href="#local-6989586621682420036"><span class="hs-identifier hs-var">addr'</span></a></span></span><span> </span><span id="local-6989586621682420037"><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621682420037"><span class="hs-identifier hs-var">val'</span></a></span></span><span> </span><span id="local-6989586621682420038"><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621682420038"><span class="hs-identifier hs-var">mDatumHash</span></a></span></span><span> </span><span id="local-6989586621682420039"><span class="annot"><span class="annottext">ReferenceScriptAnyEra
+</span><a href="#local-6989586621682420039"><span class="hs-identifier hs-var">refScriptFp</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-29"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621682420043"><span class="annot"><span class="annottext">sbe :: ShelleyBasedEra era
+</span><a href="#local-6989586621682420043"><span class="hs-identifier hs-var hs-var">sbe</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Era era -&gt; ShelleyBasedEra era
+forall era. Era era -&gt; ShelleyBasedEra era
+forall a (f :: a -&gt; *) (g :: a -&gt; *) (era :: a).
+Convert f g =&gt;
+f era -&gt; g era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Era.Internal.Eon.Convert.html#convert"><span class="hs-identifier hs-var">convert</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">forall era. IsEra era =&gt; Era era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#useEra"><span class="hs-identifier hs-var">Exp.useEra</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621682419913"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-30"></span><span>      </span><span id="local-6989586621682420046"><span class="annot"><span class="annottext">addr :: AddressInEra era
+</span><a href="#local-6989586621682420046"><span class="hs-identifier hs-var hs-var">addr</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era -&gt; AddressAny -&gt; AddressInEra era
+forall era. ShelleyBasedEra era -&gt; AddressAny -&gt; AddressInEra era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Address.html#anyAddressInShelleyBasedEra"><span class="hs-identifier hs-var">anyAddressInShelleyBasedEra</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621682420043"><span class="hs-identifier hs-var">sbe</span></a></span><span> </span><span class="annot"><span class="annottext">AddressAny
+</span><a href="#local-6989586621682420036"><span class="hs-identifier hs-var">addr'</span></a></span><span>
+</span><span id="line-31"></span><span>  </span><span class="annot"><span class="annottext">Era era
+-&gt; (EraCommonConstraints era =&gt;
+    RIO e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era))))
+-&gt; RIO
+     e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era)))
+forall era a. Era era -&gt; (EraCommonConstraints era =&gt; a) -&gt; a
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#obtainCommonConstraints"><span class="hs-identifier hs-var">obtainCommonConstraints</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">forall era. IsEra era =&gt; Era era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.13.0.0-314a95286ea36fa992925bf7c5985128bb4a426572eda41f41d64be36d8e5e46/share/doc/html/src/Cardano.Api.Experimental.Era.html#useEra"><span class="hs-identifier hs-var">Exp.useEra</span></a></span><span> </span><span class="hs-glyph">@</span><span class="annot"><a href="#local-6989586621682419913"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((EraCommonConstraints era =&gt;
+  RIO e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era))))
+ -&gt; RIO
+      e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era))))
+-&gt; (EraCommonConstraints era =&gt;
+    RIO e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era))))
+-&gt; RIO
+     e (TxOut (LedgerEra era), Map DataHash (Data (LedgerEra era)))
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-32"></span><span>    </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+-&gt; AddressInEra era
+-&gt; Value
+-&gt; TxOutDatumAnyEra
+-&gt; ReferenceScriptAnyEra
+-&gt; CIO
+     e
+     (TxOut (ShelleyLedgerEra era),
+      Map DataHash (Data (ShelleyLedgerEra era)))
+forall era e.
+ShelleyBasedEra era
+-&gt; AddressInEra era
+-&gt; Value
+-&gt; TxOutDatumAnyEra
+-&gt; ReferenceScriptAnyEra
+-&gt; CIO
+     e
+     (TxOut (ShelleyLedgerEra era),
+      Map DataHash (Data (ShelleyLedgerEra era)))
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#mkTxOut"><span class="hs-identifier hs-var">mkTxOut</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621682420043"><span class="hs-identifier hs-var">sbe</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><a href="#local-6989586621682420046"><span class="hs-identifier hs-var">addr</span></a></span><span> </span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621682420037"><span class="hs-identifier hs-var">val'</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621682420038"><span class="hs-identifier hs-var">mDatumHash</span></a></span><span> </span><span class="annot"><span class="annottext">ReferenceScriptAnyEra
+</span><a href="#local-6989586621682420039"><span class="hs-identifier hs-var">refScriptFp</span></a></span><span>
+</span><span id="line-33"></span></pre></body></html>
