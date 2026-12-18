@@ -138,8 +138,8 @@ if impl(ghc >= 9.14)
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/cardano-api
-  tag: 4b28d876311dc9a7ed08ac6de8c72362d4bd4837
-  --sha256: sha256-RIWj6Bdw+35k1++0YNU/M4e3VCa8mful4sfeNNckQO8=
+  tag: 78ce6b5748aec1ed52467394cde390332cb015a8
+  --sha256: sha256-pxh1aO1BeCopdpux1vEJWpbB3CEcGkWyrdD3eomT3/Q=
   subdir:
     cardano-api
     cardano-rpc
@@ -148,8 +148,8 @@ source-repository-package
 source-repository-package
   type: git
   location: https://github.com/IntersectMBO/ouroboros-consensus
-  tag: 828f5bec437607566c6fa00948468eda82007660
-  --sha256: sha256-ClIBzZ60woTXFHSXGVMcAMXq1eG6GqGo8AbfDc+HnzY=
+  tag: 1fdca2e016a8746f9e2b8d9bfd0c66fc4b066402
+  --sha256: sha256-3GCYpT7iOhGDybbJr5ErloJ5ek/yspPXoJNxoQbMvoU=
 
 source-repository-package
   type: git
