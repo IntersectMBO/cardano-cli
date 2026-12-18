@@ -176,10 +176,8 @@ poolStateDesc = case useEra @era of
   Exp.ConwayEra -> "Dump the pool state"
   Exp.DijkstraEra ->
     mconcat
-      [ "Dump the pool state. For pools that have registered a BLS voting key, the "
-      , "bksRegisteredIn epoch reported is the epoch the parameters take effect in "
-      , "rather than the epoch the key was registered in, as the node does not "
-      , "expose that value yet."
+      [ "Dump the pool state. For pools with a BLS voting key, blsKey.registeredIn "
+      , "is the epoch when the key registration took effect."
       ]
 
 pPoolState :: forall era. IsEra era => EnvCli -> Parser (QueryCmds era)

@@ -1,0 +1,6 @@
+project: cardano-cli
+pr: 1525
+kind:
+  - breaking
+description: |
+  In `cardano-cli dijkstra governance action create-protocol-parameters-update`, replace `--ref-inputs-cost-per-multi-asset-policy` with `--ref-inputs-cost-per-multi-asset-byte`. Specify the cost in lovelace per byte of multi-asset data in reference inputs.

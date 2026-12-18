@@ -218,7 +218,7 @@ pStakePoolBlsRegistrationCertificateCmd envCli =
       $ Opt.progDesc
       $ mconcat
         [ "Create the certificate from the parameters in an existing stake pool registration certificate file"
-        , " or in a file written by query pool-state."
+        , " or in the JSON output of query pool-state."
         , " No node connection is needed, but --current-params needs the network,"
         , " because the query pool-state output does not record it."
         ]
@@ -248,7 +248,7 @@ pStakePoolParametersFromPoolState envCli =
     File
       <$> parseFilePath
         "pool-state-file"
-        "Input filepath of the query pool-state output to take the parameters from."
+        "Path to the JSON file produced by query pool-state."
 
   pPoolStateParametersChoice =
     F.asum

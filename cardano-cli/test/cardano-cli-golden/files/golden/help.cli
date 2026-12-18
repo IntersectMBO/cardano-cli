@@ -4729,10 +4729,8 @@ Usage: cardano-cli dijkstra query pool-state
                                                [--out-file FILEPATH]
                                                
 
-  Dump the pool state. For pools that have registered a BLS voting key, the
-  bksRegisteredIn epoch reported is the epoch the parameters take effect in
-  rather than the epoch the key was registered in, as the node does not expose
-  that value yet.
+  Dump the pool state. For pools with a BLS voting key, blsKey.registeredIn is
+  the epoch when the key registration took effect.
 
 Usage: cardano-cli dijkstra query proposals 
                                               [--cardano-mode
@@ -5336,7 +5334,7 @@ Usage: cardano-cli dijkstra stake-pool bls-registration-certificate offline
                                                                               
 
   Create the certificate from the parameters in an existing stake pool
-  registration certificate file or in a file written by query pool-state. No
+  registration certificate file or in the JSON output of query pool-state. No
   node connection is needed, but --current-params needs the network, because the
   query pool-state output does not record it.
 

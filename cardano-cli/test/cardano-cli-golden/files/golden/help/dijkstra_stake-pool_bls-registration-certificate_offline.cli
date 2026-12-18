@@ -14,7 +14,7 @@ Usage: cardano-cli dijkstra stake-pool bls-registration-certificate offline
                                                                               
 
   Create the certificate from the parameters in an existing stake pool
-  registration certificate file or in a file written by query pool-state. No
+  registration certificate file or in the JSON output of query pool-state. No
   node connection is needed, but --current-params needs the network, because the
   query pool-state output does not record it.
 
@@ -23,8 +23,7 @@ Available options:
                            Input filepath of the stake pool registration
                            certificate to copy the parameters from.
   --pool-state-file FILEPATH
-                           Input filepath of the query pool-state output to take
-                           the parameters from.
+                           Path to the JSON file produced by query pool-state.
   --stake-pool-id STAKE_POOL_ID
                            Stake pool ID/verification key hash (either
                            Bech32-encoded or hex-encoded).
