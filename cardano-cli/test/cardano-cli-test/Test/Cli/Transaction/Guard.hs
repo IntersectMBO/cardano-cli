@@ -22,6 +22,7 @@ import Cardano.Slotting.Time qualified as Slotting
 
 import Control.Monad (forM, forM_, replicateM, void)
 import Data.Aeson qualified as Aeson
+import Data.Default (def)
 import Data.Foldable (toList)
 import Data.List (isInfixOf)
 import Data.Map.Strict qualified as Map
@@ -469,7 +470,7 @@ hprop_top_level_native_reference_guard_witness_override = watchdogProp . propert
         body
         address
         (Just 3)
-  H.assert $ tx ^. L.bodyTxL . L.feeTxBodyL >= L.calcMinFeeTx utxo params tx 3
+  H.assert $ tx ^. L.bodyTxL . L.feeTxBodyL >= L.calcMinFeeTx utxo params def tx 3
   tx ^. L.witsTxL . L.scriptTxWitsL === mempty
   tx ^. L.bodyTxL . L.referenceInputsTxBodyL === Set.singleton (toShelleyTxIn reference)
   Exp.txGuards balanced === guards

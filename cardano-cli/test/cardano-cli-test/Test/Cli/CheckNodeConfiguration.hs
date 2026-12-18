@@ -36,7 +36,7 @@ alonzoGenesisHash = "2418fe881f57d2f5851a018214634aa6d1b7f10f130c3bdf8c13210c0ed
 
 -- | The hash of @genesis.dijkstra.spec.json@.
 dijkstraGenesisHash :: Text.Text
-dijkstraGenesisHash = "448c52809fdd686b4085adb78668b3708ba5b83846933f7f8f38ac1aa12ebcf6"
+dijkstraGenesisHash = "a8052657d3b74b18822c4846775bb21c430e928b37b551d9aa7a6b601bab9063"
 
 -- Execute this test with:
 -- @cabal test cardano-cli-test --test-options '-p "/check node configuration success/"'@

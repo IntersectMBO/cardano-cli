@@ -3,16 +3,16 @@
     "CHaP": {
       "flake": false,
       "locked": {
-        "lastModified": 1797458488,
-        "narHash": "sha256-Gn7RbPRAyO6tqzrz1K5G1Skpm7qsXRxg6+LIfgsXs7s=",
+        "lastModified": 1797541532,
+        "narHash": "sha256-w1BtyV/tchFFJgbGPCBdWDftWnod1ZlMtF9YKW3CJKM=",
         "owner": "intersectmbo",
         "repo": "cardano-haskell-packages",
-        "rev": "3d26d705e58a7a4805fdf1cf40c6c9d5d611074b",
+        "rev": "540a11839834bf0d74f2f63370f03394413db959",
         "type": "github"
       },
       "original": {
         "owner": "intersectmbo",
-        "ref": "repo",
+        "ref": "index-only",
         "repo": "cardano-haskell-packages",
         "type": "github"
       }
@@ -417,11 +417,11 @@
     "hackageNix": {
       "flake": false,
       "locked": {
-        "lastModified": 1794912058,
-        "narHash": "sha256-O0Dqzl0wXxJ/Xpp055+Qay1Oji48AXW8IWHjhHQ5bk0=",
+        "lastModified": 1797497048,
+        "narHash": "sha256-+qkrYSXzDj1jOuDsPsy/rAkzQRscuG8GMtM32WFeb40=",
         "owner": "ican-group",
         "repo": "hackage.nix",
-        "rev": "cdbaf20368ad2609658a1db6d584911a7a8262b0",
+        "rev": "d4705b12b5cfc8717e8fcc52de7d63101d072759",
         "type": "github"
       },
       "original": {

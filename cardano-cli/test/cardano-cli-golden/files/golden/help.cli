@@ -1897,6 +1897,7 @@ Usage: cardano-cli conway query
                                   | leadership-schedule
                                   | ledger-peer-snapshot
                                   | ledger-state
+                                  | leios-committee
                                   | pool-state
                                   | proposals
                                   | protocol-parameters
@@ -2149,6 +2150,24 @@ Usage: cardano-cli conway query ledger-state
 
   Dump the current ledger state of the node (Ledger.NewEpochState -- advanced
   command)
+
+Usage: cardano-cli conway query leios-committee 
+                                                  [--cardano-mode
+                                                    [--epoch-slots SLOTS]]
+                                                  ( --mainnet
+                                                  | --testnet-magic NATURAL
+                                                  )
+                                                  --socket-path SOCKET_PATH
+                                                  [ --volatile-tip
+                                                  | --immutable-tip
+                                                  ]
+                                                  [ --output-json
+                                                  | --output-yaml
+                                                  ]
+                                                  [--out-file FILEPATH]
+                                                  
+
+  Get the Leios voting committees of the current and the next epoch
 
 Usage: cardano-cli conway query pool-params 
                                               [--cardano-mode
@@ -4013,7 +4032,7 @@ Usage: cardano-cli dijkstra governance action create-protocol-parameters-update
                                                                                   | --no-peras-bootstrap-round
                                                                                   ]
                                                                                   [--peras-quorum-threshold-safety-margin RATIONAL]
-                                                                                  [--ref-inputs-cost-per-multi-asset-policy LOVELACE]
+                                                                                  [--ref-inputs-cost-per-multi-asset-byte LOVELACE]
                                                                                   [--ref-inputs-cost-per-datum-byte LOVELACE]
                                                                                   [--cost-model-file FILE]
                                                                                   --out-file FILEPATH
@@ -4392,6 +4411,7 @@ Usage: cardano-cli dijkstra query
                                     | leadership-schedule
                                     | ledger-peer-snapshot
                                     | ledger-state
+                                    | leios-committee
                                     | pool-state
                                     | proposals
                                     | protocol-parameters
@@ -4653,6 +4673,24 @@ Usage: cardano-cli dijkstra query ledger-state
   Dump the current ledger state of the node (Ledger.NewEpochState -- advanced
   command)
 
+Usage: cardano-cli dijkstra query leios-committee 
+                                                    [--cardano-mode
+                                                      [--epoch-slots SLOTS]]
+                                                    ( --mainnet
+                                                    | --testnet-magic NATURAL
+                                                    )
+                                                    --socket-path SOCKET_PATH
+                                                    [ --volatile-tip
+                                                    | --immutable-tip
+                                                    ]
+                                                    [ --output-json
+                                                    | --output-yaml
+                                                    ]
+                                                    [--out-file FILEPATH]
+                                                    
+
+  Get the Leios voting committees of the current and the next epoch
+
 Usage: cardano-cli dijkstra query pool-params 
                                                 [--cardano-mode
                                                   [--epoch-slots SLOTS]]
@@ -4691,10 +4729,8 @@ Usage: cardano-cli dijkstra query pool-state
                                                [--out-file FILEPATH]
                                                
 
-  Dump the pool state. For pools that have registered a BLS voting key, the
-  bksRegisteredIn epoch reported is the epoch the parameters take effect in
-  rather than the epoch the key was registered in, as the node does not expose
-  that value yet.
+  Dump the pool state. For pools with a BLS voting key, blsKey.registeredIn is
+  the epoch when the key registration took effect.
 
 Usage: cardano-cli dijkstra query proposals 
                                               [--cardano-mode
@@ -5256,18 +5292,51 @@ Usage: cardano-cli dijkstra stake-pool registration-certificate
 
   Create a stake pool registration certificate
 
-Usage: cardano-cli dijkstra stake-pool bls-registration-certificate offline 
+Usage: cardano-cli dijkstra stake-pool bls-registration-certificate online 
 
   Create a stake pool registration certificate that keeps the pool's existing
   parameters and replaces only its BLS key and proof of possession.
 
-Usage: cardano-cli dijkstra stake-pool bls-registration-certificate offline --registration-certificate-file FILEPATH
+Usage: cardano-cli dijkstra stake-pool bls-registration-certificate online 
+                                                                             [--cardano-mode
+                                                                               [--epoch-slots SLOTS]]
+                                                                             ( --mainnet
+                                                                             | --testnet-magic NATURAL
+                                                                             )
+                                                                             --socket-path SOCKET_PATH
+                                                                             [ --volatile-tip
+                                                                             | --immutable-tip
+                                                                             ]
+                                                                             --stake-pool-id STAKE_POOL_ID
+                                                                             ( --current-params
+                                                                             | --pending-params
+                                                                             )
+                                                                             --bls-signing-key-file FILEPATH
+                                                                             --out-file FILEPATH
+                                                                             
+
+  Create the certificate from the pool parameters that a running node reports.
+  Needs a connection to the node.
+
+Usage: cardano-cli dijkstra stake-pool bls-registration-certificate offline 
+                                                                              ( --registration-certificate-file FILEPATH
+                                                                              | --pool-state-file FILEPATH
+                                                                                --stake-pool-id STAKE_POOL_ID
+                                                                                ( --current-params
+                                                                                  ( --mainnet
+                                                                                  | --testnet-magic NATURAL
+                                                                                  )
+                                                                                | --pending-params
+                                                                                )
+                                                                              )
                                                                               --bls-signing-key-file FILEPATH
                                                                               --out-file FILEPATH
                                                                               
 
   Create the certificate from the parameters in an existing stake pool
-  registration certificate file. No node connection is needed.
+  registration certificate file or in the JSON output of query pool-state. No
+  node connection is needed, but --current-params needs the network, because the
+  query pool-state output does not record it.
 
 Usage: cardano-cli dijkstra stake-pool deregistration-certificate 
                                                                     ( --stake-pool-verification-key STRING
@@ -5910,6 +5979,7 @@ Usage: cardano-cli dijkstra transaction build
                                                   ]]
                                                 [--current-treasury-value]
                                                 [--treasury-donation LOVELACE]
+                                                [--signed-sub-tx-file FILEPATH]
                                                 [--out-canonical-cbor]
                                                 ( --out-file FILEPATH
                                                 | --calculate-plutus-script-cost FILEPATH
@@ -7164,6 +7234,7 @@ Usage: cardano-cli latest query
                                   | leadership-schedule
                                   | ledger-peer-snapshot
                                   | ledger-state
+                                  | leios-committee
                                   | pool-state
                                   | proposals
                                   | protocol-parameters
@@ -7416,6 +7487,24 @@ Usage: cardano-cli latest query ledger-state
 
   Dump the current ledger state of the node (Ledger.NewEpochState -- advanced
   command)
+
+Usage: cardano-cli latest query leios-committee 
+                                                  [--cardano-mode
+                                                    [--epoch-slots SLOTS]]
+                                                  ( --mainnet
+                                                  | --testnet-magic NATURAL
+                                                  )
+                                                  --socket-path SOCKET_PATH
+                                                  [ --volatile-tip
+                                                  | --immutable-tip
+                                                  ]
+                                                  [ --output-json
+                                                  | --output-yaml
+                                                  ]
+                                                  [--out-file FILEPATH]
+                                                  
+
+  Get the Leios voting committees of the current and the next epoch
 
 Usage: cardano-cli latest query pool-params 
                                               [--cardano-mode

@@ -15,13 +15,16 @@ import Cardano.Api.Experimental as Exp
 import Cardano.Api.Ledger qualified as L
 
 import Cardano.CLI.Type.Error.ScriptDecodeError
+import Cardano.Ledger.Api.State.Query qualified as L
 import Cardano.Ledger.Conway.State qualified as L
+import Cardano.Ledger.Shelley.LedgerState qualified as L (nesStakePoolDistrG)
 
 import Control.Exception
 import Data.Aeson
 import Data.List qualified as List
 import Data.Typeable
 import Data.Word
+import Lens.Micro ((^.))
 
 instance Error [Bech32DecodeError] where
   prettyError errs = vsep $ map prettyError errs
@@ -37,15 +40,41 @@ instance
   (L.EraTxOut ledgerera, L.EraGov ledgerera, L.EraCertState ledgerera, L.EraStake ledgerera)
   => ToJSON (L.NewEpochState ledgerera)
   where
-  toJSON (L.NewEpochState nesEL nesBprev nesBCur nesEs nesRu nesPd _stashedAvvm) =
+  toJSON nes@(L.NewEpochState _lastTickSlotNo nesEL nesBprev nesBCur nesEs nesRu _stashedAvvm) =
     object
       [ "currentEpoch" .= nesEL
       , "priorBlocks" .= nesBprev
       , "currentEpochBlocks" .= nesBCur
       , "currentEpochState" .= nesEs
       , "rewardUpdate" .= nesRu
-      , "currentStakeDistribution" .= nesPd
+      , "currentStakeDistribution" .= (nes ^. L.nesStakePoolDistrG)
       ]
+
+-- TODO: upstream to cardano-ledger next to the ToJSON instance of QueryResultStakePoolState.
+instance FromJSON (L.QueryResultStakePoolState era) where
+  parseJSON = withObject "QueryResultStakePoolState" $ \o ->
+    L.QueryResultStakePoolState
+      <$> o .: "vrf"
+      <*> o .: "blsKey"
+      <*> o .: "pledge"
+      <*> o .: "cost"
+      <*> o .: "margin"
+      <*> o .: "accountId"
+      <*> o .: "owners"
+      <*> o .: "relays"
+      <*> o .: "metadata"
+      <*> o .: "deposit"
+      <*> o .: "numDelegators"
+      <*> o .: "delegators"
+      <*> o .: "retiring"
+      <*> o .: "futureStakePoolParams"
+
+-- TODO: upstream to cardano-ledger next to the ToJSON instance of QueryResultBlsKeyState.
+instance FromJSON L.QueryResultBlsKeyState where
+  parseJSON = withObject "QueryResultBlsKeyState" $ \o ->
+    L.QueryResultBlsKeyState
+      <$> o .: "key"
+      <*> o .: "registeredIn"
 
 instance ToJSON HashableScriptData where
   toJSON hsd =

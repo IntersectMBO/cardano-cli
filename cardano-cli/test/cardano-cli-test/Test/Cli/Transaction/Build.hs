@@ -268,6 +268,7 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
       build suppliedUtxo deposits treasury =
         try @CustomCliException . runRIO () $
           runTxBuild @ConwayEra
+            []
             [input]
             suppliedUtxo
             (LedgerProtocolParameters params)

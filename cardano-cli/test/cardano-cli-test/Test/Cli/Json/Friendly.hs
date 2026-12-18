@@ -10,6 +10,7 @@ import Cardano.Api (ScriptData (ScriptDataNumber), toAlonzoData, unsafeHashableS
 import Cardano.Api.Experimental qualified as Exp
 import Cardano.Api.Ledger qualified as L
 
+import Cardano.Base.Bytes (byteArrayFromShortByteString)
 import Cardano.CLI.Compatible.Json.Friendly (friendlyTxBodyImpl)
 import Cardano.CLI.Type.MonadWarning (runWarningIO)
 import Cardano.Ledger.Api.Tx qualified as Ledger
@@ -74,8 +75,8 @@ auxiliaryScripts era = Exp.obtainCommonConstraints era $ do
           & Ledger.nativeScriptsTxAuxDataL .~ fromList [L.mkTimeStart (L.SlotNo 1000)]
           & Ledger.plutusScriptsTxAuxDataL
             .~ fromList
-              [ (Plutus.PlutusV3, Plutus.PlutusBinary (SBS.pack [4, 5, 6]) :| [])
-              , (Plutus.PlutusV2, Plutus.PlutusBinary (SBS.pack [1, 2, 3]) :| [])
+              [ (Plutus.PlutusV3, Plutus.PlutusBinary (byteArrayFromShortByteString (SBS.pack [4, 5, 6])) :| [])
+              , (Plutus.PlutusV2, Plutus.PlutusBinary (byteArrayFromShortByteString (SBS.pack [1, 2, 3])) :| [])
               ]
       tx = Ledger.mkBasicTx Ledger.mkBasicTxBody & Ledger.auxDataTxL .~ L.SJust auxData
   pairs <- runWarningIO $ friendlyTxBodyImpl era (Exp.UnsignedTx tx)
