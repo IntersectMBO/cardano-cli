@@ -1,5 +1,5 @@
 project: cardano-cli
-pr: 1478
+pr: 1525
 kind:
   - feature
   - breaking

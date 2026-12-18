@@ -1,5 +1,5 @@
 project: cardano-cli
-pr: 1490
+pr: 1525
 kind:
   - feature
 description: |
