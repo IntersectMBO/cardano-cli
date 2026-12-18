@@ -40,6 +40,7 @@ import Cardano.CLI.EraIndependent.Hash.Internal.Common
   , getByteStringFromURL
   )
 import Cardano.CLI.Helper (printWarning)
+import Cardano.CLI.LocalStateQuery (checkNodeNetworkId)
 import Cardano.CLI.Orphan ()
 import Cardano.CLI.Read (getVerificationKeyFromStakePoolVerificationKeySource)
 import Cardano.CLI.Type.Common
@@ -230,6 +231,7 @@ readStakePoolParameters (StakePoolParametersFromPoolState (File poolStateFilePat
     selectPoolParameters @era (PoolStateFromFile poolStateFilePath) poolId choice poolStates
 readStakePoolParameters (StakePoolParametersFromNode QueryCommons{nodeConnInfo, target} poolId choice) =
   obtainCommonConstraints (useEra @era) $ do
+    checkNodeNetworkId nodeConnInfo
     poolStates <-
       fromEitherIOCli
         ( executeLocalStateQueryExpr nodeConnInfo target
