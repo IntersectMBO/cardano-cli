@@ -1,5 +1,32 @@
 # Changelog for cardano-cli
 
+## 11.9.0.0 -- 2026-12-20
+
+- Add `query leios-committee`, printing the Leios voting committees of the current and the next epoch.
+  `query pool-state` now reports each pool's state from the ledger's stake pool state query, including the epoch its voting key was registered in, its future parameters and retirement epoch.
+  (feature, breaking)
+  [PR 1525](https://github.com/intersectmbo/cardano-cli/pull/1525)
+
+- `cardano-cli dijkstra stake-pool bls-registration-certificate offline` can now take the pool parameters from the output of `query pool-state` instead of a registration certificate. Pass `--pool-state-file` and `--stake-pool-id`, then choose `--current-params` to keep the pool's current parameters or `--pending-params` to keep the parameters of its pending update. With `--current-params` you must also give `--mainnet` or `--testnet-magic`, because the pool-state output does not say which network the pool's reward account belongs to.
+  
+  The new `cardano-cli dijkstra stake-pool bls-registration-certificate online` command reads the pool parameters from a running node, so you do not need to run `query pool-state` first. It takes the usual node connection options, `--stake-pool-id`, and either `--current-params` or `--pending-params`. The network comes from the node connection, so no extra network option is needed.
+  
+  When the parameters come from `query pool-state` output or from a node, the command warns if the new certificate replaces a pending update of the pool, or if it cancels a retirement that is scheduled for the pool.
+  (feature)
+  [PR 1525](https://github.com/intersectmbo/cardano-cli/pull/1525)
+
+- Support signed sub-transactions in Dijkstra transaction build, querying their inputs and certificates and balancing the enclosing transaction without changing their signatures.
+  (feature)
+  [PR 1525](https://github.com/intersectmbo/cardano-cli/pull/1525)
+
+- Build against cardano-api 11.13, cardano-config 4.0.0.0, ouroboros-network 3.0.0.0 and cardano-diffusion 2.0.0.0.
+  (compatible)
+  [PR 1525](https://github.com/intersectmbo/cardano-cli/pull/1525)
+
+- In `cardano-cli dijkstra governance action create-protocol-parameters-update`, replace `--ref-inputs-cost-per-multi-asset-policy` with `--ref-inputs-cost-per-multi-asset-byte`. Specify the cost in lovelace per byte of multi-asset data in reference inputs.
+  (breaking)
+  [PR 1525](https://github.com/intersectmbo/cardano-cli/pull/1525)
+
 ## 11.8.0.0 -- 2026-12-17
 
 - `transaction build` no longer repeats the era and balancing queries, so balancing, the current treasury value and the `--calculate-plutus-script-cost` output use the same ledger state. `runTxBuild` is now exported and takes the queried state instead of a socket path and network ID.
