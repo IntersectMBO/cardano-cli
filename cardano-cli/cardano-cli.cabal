@@ -257,7 +257,7 @@ library
     binary,
     bytestring,
     canonical-json,
-    cardano-api ^>=11.13,
+    cardano-api ^>=11.14,
     cardano-base,
     cardano-binary,
     cardano-config ^>=4.0,
