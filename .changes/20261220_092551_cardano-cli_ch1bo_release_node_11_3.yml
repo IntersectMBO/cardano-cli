@@ -1,0 +1,5 @@
+description: Changelog about aggregating the changelog for a release
+kind:
+- release
+pr: 1525
+project: cardano-cli
