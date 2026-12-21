@@ -5,6 +5,8 @@
     "ByronGenesisHash": "b91cb9a87b244fbb6f8d60a809475705594b6aa9a9aa5dcb6be8020549def9f5",
     "ConwayGenesisFile": "genesis.conway.spec.json",
     "ConwayGenesisHash": "15a199f895e461ec0ffc6dd4e4028af28a492ab4e806d39cb674c88f7643ef62",
+    "DijkstraGenesisFile": "genesis.dijkstra.spec.json",
+    "DijkstraGenesisHash": "a8052657d3b74b18822c4846775bb21c430e928b37b551d9aa7a6b601bab9063",
     "EnableLogMetrics": false,
     "EnableLogging": true,
     "EnableP2P": false,
