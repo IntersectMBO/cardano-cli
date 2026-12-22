@@ -125,10 +125,8 @@ hprop_check_node_configuration_missing_hash =
 hprop_check_node_configuration_dijkstra :: Property
 hprop_check_node_configuration_dijkstra =
   watchdogProp . propertyOnce $ do
-    -- With ExperimentalHardForksEnabled, the Dijkstra genesis is read too
-    let enableDijkstra =
-          Aeson.insert "ExperimentalHardForksEnabled" (Aeson.Bool True)
-        withDijkstraGenesis hash =
+    -- The Dijkstra genesis is read whether or not ExperimentalHardForksEnabled is set
+    let withDijkstraGenesis hash =
           Aeson.insert "DijkstraGenesisFile" "genesis.dijkstra.spec.json"
             . Aeson.insert "DijkstraGenesisHash" (Aeson.String hash)
         wrongHash = Text.pack $ replicate 64 '0'
@@ -137,7 +135,7 @@ hprop_check_node_configuration_dijkstra =
     H.moduleWorkspace "tmp" $ \tempDir -> do
       finalInputConfig <-
         writeChangedNodeConfig tempDir (inputDir </> "node-config.json") $
-          enableDijkstra . withDijkstraGenesis dijkstraGenesisHash
+          withDijkstraGenesis dijkstraGenesisHash
       H.noteM_ $
         execCardanoCLI
           [ "debug"
@@ -150,7 +148,7 @@ hprop_check_node_configuration_dijkstra =
     H.moduleWorkspace "tmp" $ \tempDir -> do
       finalInputConfig <-
         writeChangedNodeConfig tempDir (inputDir </> "node-config.json") $
-          enableDijkstra . withDijkstraGenesis wrongHash
+          withDijkstraGenesis wrongHash
       stderr <- checkNodeConfigurationFails finalInputConfig
       forM_ ["genesis.dijkstra.spec.json", dijkstraGenesisHash, wrongHash] $ \expected ->
         H.assertWith stderr (Text.unpack expected `isInfixOf`)
@@ -158,7 +156,8 @@ hprop_check_node_configuration_dijkstra =
     -- No Dijkstra genesis
     H.moduleWorkspace "tmp" $ \tempDir -> do
       finalInputConfig <-
-        writeChangedNodeConfig tempDir (inputDir </> "node-config.json") enableDijkstra
+        writeChangedNodeConfig tempDir (inputDir </> "node-config.json") $
+          Aeson.delete "DijkstraGenesisFile" . Aeson.delete "DijkstraGenesisHash"
       stderr <- checkNodeConfigurationFails finalInputConfig
       H.assertWith stderr ("DijkstraGenesisFile" `isInfixOf`)
 
