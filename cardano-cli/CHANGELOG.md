@@ -1,5 +1,19 @@
 # Changelog for cardano-cli
 
+## 11.10.0.0 -- 2026-12-23
+
+- Build against `cardano-config` 5, which requires a Dijkstra genesis in every node configuration.
+  `debug check-node-configuration` and `debug log-epoch-state` fail on a configuration without `DijkstraGenesisFile`, whether or not `ExperimentalHardForksEnabled` is set.
+  `debug check-node-configuration` checks the Dijkstra genesis hash in every configuration.
+  (breaking)
+  [PR 1532](https://github.com/intersectmbo/cardano-cli/pull/1532)
+
+- Build against `cardano-api` 11.15, with `cardano-ledger-api` 1.17 and `ouroboros-consensus` 6.1.
+  `debug log-epoch-state` forks into Dijkstra at `TestDijkstraHardForkAtEpoch` whether or not `ExperimentalHardForksEnabled` is set, as the node does.
+  `query pool-state` and `query leios-committee` work against a 12.0 node without `ExperimentalProtocolsEnabled`, as it offers node-to-client version 24.
+  (bugfix)
+  [PR 1531](https://github.com/intersectmbo/cardano-cli/pull/1531)
+
 ## 11.9.0.0 -- 2026-12-20
 
 - Add `query leios-committee`, printing the Leios voting committees of the current and the next epoch.

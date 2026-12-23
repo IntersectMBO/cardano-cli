@@ -1,6 +1,0 @@
-project: cardano-cli
-pr: 1532
-kind:
-  - compatible
-description: |
-  Build against `cardano-config` 5. `debug check-node-configuration` requires a Dijkstra genesis in every node configuration and checks it whether or not `ExperimentalHardForksEnabled` is set.
