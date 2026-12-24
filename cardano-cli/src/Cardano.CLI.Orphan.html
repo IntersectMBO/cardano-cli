@@ -1,0 +1,719 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-pragma">{-# LANGUAGE FlexibleInstances #-}</span><span>
+</span><span id="line-2"></span><span class="hs-pragma">{-# LANGUAGE GADTs #-}</span><span>
+</span><span id="line-3"></span><span class="hs-pragma">{-# LANGUAGE LambdaCase #-}</span><span>
+</span><span id="line-4"></span><span class="hs-pragma">{-# LANGUAGE MultiParamTypeClasses #-}</span><span>
+</span><span id="line-5"></span><span class="hs-pragma">{-# OPTIONS_GHC -Wno-orphans #-}</span><span>
+</span><span id="line-6"></span><span>
+</span><span id="line-7"></span><span class="hs-keyword">module</span><span> </span><span class="annot"><a href="Cardano.CLI.Orphan.html"><span class="hs-identifier">Cardano.CLI.Orphan</span></a></span><span>
+</span><span id="line-8"></span><span>  </span><span class="hs-special">(</span><span>
+</span><span id="line-9"></span><span>  </span><span class="hs-special">)</span><span>
+</span><span id="line-10"></span><span class="hs-keyword">where</span><span>
+</span><span id="line-11"></span><span>
+</span><span id="line-12"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.html"><span class="hs-identifier">Cardano.Api</span></a></span><span>
+</span><span id="line-13"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Byron.html"><span class="hs-identifier">Cardano.Api.Byron</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Byron</span></span><span>
+</span><span id="line-14"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Experimental.html"><span class="hs-identifier">Cardano.Api.Experimental</span></a></span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Exp</span></span><span>
+</span><span id="line-15"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Ledger.html"><span class="hs-identifier">Cardano.Api.Ledger</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span>
+</span><span id="line-16"></span><span>
+</span><span id="line-17"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Error.ScriptDecodeError.html"><span class="hs-identifier">Cardano.CLI.Type.Error.ScriptDecodeError</span></a></span><span>
+</span><span id="line-18"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-api-1.17.1.0-ae1976f95ae7627b7f865b8240047d4866ed23b36745bf240e0bf5c69690fefc/share/doc/html/src/Cardano.Ledger.Api.State.Query.html"><span class="hs-identifier">Cardano.Ledger.Api.State.Query</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span>
+</span><span id="line-19"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-conway-1.25.0.1-f275f290257ee34903dd088dac37ccc9ee8126ac681b926e75a3efdc3cc73dfd/share/doc/html/src/Cardano.Ledger.Conway.State.html"><span class="hs-identifier">Cardano.Ledger.Conway.State</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span>
+</span><span id="line-20"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-shelley-1.21.1.0-8752cf2f9ad264f94a06a068466c67391efe0e4c25fa7e3f0b78a8e66da00886/share/doc/html/src/Cardano.Ledger.Shelley.LedgerState.html"><span class="hs-identifier">Cardano.Ledger.Shelley.LedgerState</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-shelley-1.21.1.0-8752cf2f9ad264f94a06a068466c67391efe0e4c25fa7e3f0b78a8e66da00886/share/doc/html/src/Cardano.Ledger.Shelley.LedgerState.Types.html#nesStakePoolDistrG"><span class="hs-identifier">nesStakePoolDistrG</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-21"></span><span>
+</span><span id="line-22"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/base-4.22.0.0-inplace/src/Control.Exception.html"><span class="hs-identifier">Control.Exception</span></a></span><span>
+</span><span id="line-23"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Data.Aeson</span></span><span>
+</span><span id="line-24"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/base-4.22.0.0-inplace/src/Data.List.html"><span class="hs-identifier">Data.List</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">List</span></span><span>
+</span><span id="line-25"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/base-4.22.0.0-inplace/src/Data.Typeable.html"><span class="hs-identifier">Data.Typeable</span></a></span><span>
+</span><span id="line-26"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/base-4.22.0.0-inplace/src/Data.Word.html"><span class="hs-identifier">Data.Word</span></a></span><span>
+</span><span id="line-27"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><span class="hs-identifier">Lens.Micro</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="hs-operator">(^.)</span></span><span class="hs-special">)</span><span>
+</span><span id="line-28"></span><span>
+</span><span id="line-29"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-keys-11.1.0.0-959e07d44695874e72b31658b3d77f73fb2263f0bf30a2c651981fb40af78224/share/doc/html/src/Cardano.Keys.Serialise.Bech32.html#Bech32DecodeError"><span class="hs-identifier hs-type">Bech32DecodeError</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-30"></span><span>  </span><span id="local-6989586621682507952"><span class="annot"><span class="annottext">prettyError :: forall ann. [Bech32DecodeError] -&gt; Doc ann
+</span><a href="#local-6989586621682507952"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span id="local-6989586621682507954"><span class="annot"><span class="annottext">[Bech32DecodeError]
+</span><a href="#local-6989586621682507954"><span class="hs-identifier hs-var">errs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[Doc ann] -&gt; Doc ann
+forall ann. [Doc ann] -&gt; Doc ann
+</span><span class="hs-identifier hs-var">vsep</span></span><span> </span><span class="annot"><span class="annottext">([Doc ann] -&gt; Doc ann) -&gt; [Doc ann] -&gt; Doc ann
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">(Bech32DecodeError -&gt; Doc ann) -&gt; [Bech32DecodeError] -&gt; [Doc ann]
+forall a b. (a -&gt; b) -&gt; [a] -&gt; [b]
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#map"><span class="hs-identifier hs-var">map</span></a></span><span> </span><span class="annot"><span class="annottext">Bech32DecodeError -&gt; Doc ann
+forall e ann. Error e =&gt; e -&gt; Doc ann
+forall ann. Bech32DecodeError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var">prettyError</span></a></span><span> </span><span class="annot"><span class="annottext">[Bech32DecodeError]
+</span><a href="#local-6989586621682507954"><span class="hs-identifier hs-var">errs</span></a></span><span>
+</span><span id="line-31"></span><span>
+</span><span id="line-32"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-keys-11.1.0.0-959e07d44695874e72b31658b3d77f73fb2263f0bf30a2c651981fb40af78224/share/doc/html/src/Cardano.Keys.Serialise.Raw.html#RawBytesHexError"><span class="hs-identifier hs-type">RawBytesHexError</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-33"></span><span>  </span><span id="local-6989586621682507960"><span class="annot"><span class="annottext">prettyError :: forall ann. [RawBytesHexError] -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span id="local-6989586621682507961"><span class="annot"><span class="annottext">[RawBytesHexError]
+</span><a href="#local-6989586621682507961"><span class="hs-identifier hs-var">errs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[Doc ann] -&gt; Doc ann
+forall ann. [Doc ann] -&gt; Doc ann
+</span><span class="hs-identifier hs-var">vsep</span></span><span> </span><span class="annot"><span class="annottext">([Doc ann] -&gt; Doc ann) -&gt; [Doc ann] -&gt; Doc ann
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">(RawBytesHexError -&gt; Doc ann) -&gt; [RawBytesHexError] -&gt; [Doc ann]
+forall a b. (a -&gt; b) -&gt; [a] -&gt; [b]
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#map"><span class="hs-identifier hs-var">map</span></a></span><span> </span><span class="annot"><span class="annottext">RawBytesHexError -&gt; Doc ann
+forall e ann. Error e =&gt; e -&gt; Doc ann
+forall ann. RawBytesHexError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var">prettyError</span></a></span><span> </span><span class="annot"><span class="annottext">[RawBytesHexError]
+</span><a href="#local-6989586621682507961"><span class="hs-identifier hs-var">errs</span></a></span><span>
+</span><span id="line-34"></span><span>
+</span><span id="line-35"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="hs-special">[</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#FileError"><span class="hs-identifier hs-type">FileError</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-keys-11.1.0.0-959e07d44695874e72b31658b3d77f73fb2263f0bf30a2c651981fb40af78224/share/doc/html/src/Cardano.Keys.Serialise.TextEnvelope.html#TextEnvelopeError"><span class="hs-identifier hs-type">TextEnvelopeError</span></a></span><span class="hs-special">]</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-36"></span><span>  </span><span id="local-6989586621682507968"><span class="annot"><span class="annottext">prettyError :: forall ann. [FileError TextEnvelopeError] -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span id="local-6989586621682507969"><span class="annot"><span class="annottext">[FileError TextEnvelopeError]
+</span><a href="#local-6989586621682507969"><span class="hs-identifier hs-var">errs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">[Doc ann] -&gt; Doc ann
+forall ann. [Doc ann] -&gt; Doc ann
+</span><span class="hs-identifier hs-var">vsep</span></span><span> </span><span class="annot"><span class="annottext">([Doc ann] -&gt; Doc ann) -&gt; [Doc ann] -&gt; Doc ann
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">(FileError TextEnvelopeError -&gt; Doc ann)
+-&gt; [FileError TextEnvelopeError] -&gt; [Doc ann]
+forall a b. (a -&gt; b) -&gt; [a] -&gt; [b]
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#map"><span class="hs-identifier hs-var">map</span></a></span><span> </span><span class="annot"><span class="annottext">FileError TextEnvelopeError -&gt; Doc ann
+forall e ann. Error e =&gt; e -&gt; Doc ann
+forall ann. FileError TextEnvelopeError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var">prettyError</span></a></span><span> </span><span class="annot"><span class="annottext">[FileError TextEnvelopeError]
+</span><a href="#local-6989586621682507969"><span class="hs-identifier hs-var">errs</span></a></span><span>
+</span><span id="line-37"></span><span>
+</span><span id="line-38"></span><span class="hs-comment">-- TODO upstream this orphaned instance to the ledger</span><span>
+</span><span id="line-39"></span><span class="hs-keyword">instance</span><span>
+</span><span id="line-40"></span><span>  </span><span id="local-6989586621682507831"><span id="local-6989586621682507976"><span id="local-6989586621682507984"><span id="local-6989586621682507991"><span id="local-6989586621682507998"><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.25.1.0-9362d5668e90f8c6f5e1eabdb2a772ace00e76d837c0cfddc297d82ab2712d83/share/doc/html/src/Cardano.Ledger.Core.html#EraTxOut"><span class="hs-identifier hs-type">L.EraTxOut</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507831"><span class="hs-identifier hs-type">ledgerera</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.25.1.0-9362d5668e90f8c6f5e1eabdb2a772ace00e76d837c0cfddc297d82ab2712d83/share/doc/html/src/Cardano.Ledger.State.Governance.html#EraGov"><span class="hs-identifier hs-type">L.EraGov</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507831"><span class="hs-identifier hs-type">ledgerera</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.25.1.0-9362d5668e90f8c6f5e1eabdb2a772ace00e76d837c0cfddc297d82ab2712d83/share/doc/html/src/Cardano.Ledger.State.CertState.html#EraCertState"><span class="hs-identifier hs-type">L.EraCertState</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507831"><span class="hs-identifier hs-type">ledgerera</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.25.1.0-9362d5668e90f8c6f5e1eabdb2a772ace00e76d837c0cfddc297d82ab2712d83/share/doc/html/src/Cardano.Ledger.State.Stake.html#EraStake"><span class="hs-identifier hs-type">L.EraStake</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507831"><span class="hs-identifier hs-type">ledgerera</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-41"></span><span>  </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-shelley-1.21.1.0-8752cf2f9ad264f94a06a068466c67391efe0e4c25fa7e3f0b78a8e66da00886/share/doc/html/src/Cardano.Ledger.Shelley.LedgerState.Types.html#NewEpochState"><span class="hs-identifier hs-type">L.NewEpochState</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507831"><span class="hs-identifier hs-type">ledgerera</span></a></span><span class="hs-special">)</span></span></span></span></span></span><span>
+</span><span id="line-42"></span><span>  </span><span class="hs-keyword">where</span><span>
+</span><span id="line-43"></span><span>  </span><span id="local-6989586621682508038"><span class="annot"><span class="annottext">toJSON :: NewEpochState ledgerera -&gt; Value
+</span><a href="#local-6989586621682508038"><span class="hs-identifier hs-var hs-var hs-var">toJSON</span></a></span></span><span> </span><span id="local-6989586621682508040"><span class="annot"><span class="annottext">nes :: NewEpochState ledgerera
+</span><a href="#local-6989586621682508040"><span class="hs-identifier hs-var">nes</span></a></span></span><span class="hs-glyph">@</span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-shelley-1.21.1.0-8752cf2f9ad264f94a06a068466c67391efe0e4c25fa7e3f0b78a8e66da00886/share/doc/html/src/Cardano.Ledger.Shelley.LedgerState.Types.html#NewEpochState"><span class="hs-identifier hs-type">L.NewEpochState</span></a></span><span> </span><span id="local-6989586621682508042"><span class="annot"><span class="annottext">SlotNo
+</span><a href="#local-6989586621682508042"><span class="hs-identifier hs-var">_lastTickSlotNo</span></a></span></span><span> </span><span id="local-6989586621682508043"><span class="annot"><span class="annottext">EpochNo
+</span><a href="#local-6989586621682508043"><span class="hs-identifier hs-var">nesEL</span></a></span></span><span> </span><span id="local-6989586621682508044"><span class="annot"><span class="annottext">BlocksMade
+</span><a href="#local-6989586621682508044"><span class="hs-identifier hs-var">nesBprev</span></a></span></span><span> </span><span id="local-6989586621682508045"><span class="annot"><span class="annottext">BlocksMade
+</span><a href="#local-6989586621682508045"><span class="hs-identifier hs-var">nesBCur</span></a></span></span><span> </span><span id="local-6989586621682508046"><span class="annot"><span class="annottext">EpochState ledgerera
+</span><a href="#local-6989586621682508046"><span class="hs-identifier hs-var">nesEs</span></a></span></span><span> </span><span id="local-6989586621682508047"><span class="annot"><span class="annottext">StrictMaybe PulsingRewUpdate
+</span><a href="#local-6989586621682508047"><span class="hs-identifier hs-var">nesRu</span></a></span></span><span> </span><span id="local-6989586621682508048"><span class="annot"><span class="annottext">StashedAVVMAddresses ledgerera
+</span><a href="#local-6989586621682508048"><span class="hs-identifier hs-var">_stashedAvvm</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-44"></span><span>    </span><span class="annot"><span class="annottext">[(Key, Value)] -&gt; Value
+</span><span class="hs-identifier hs-var">object</span></span><span>
+</span><span id="line-45"></span><span>      </span><span class="hs-special">[</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;currentEpoch&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; EpochNo -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">EpochNo
+</span><a href="#local-6989586621682508043"><span class="hs-identifier hs-var">nesEL</span></a></span><span>
+</span><span id="line-46"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;priorBlocks&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; BlocksMade -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">BlocksMade
+</span><a href="#local-6989586621682508044"><span class="hs-identifier hs-var">nesBprev</span></a></span><span>
+</span><span id="line-47"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;currentEpochBlocks&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; BlocksMade -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">BlocksMade
+</span><a href="#local-6989586621682508045"><span class="hs-identifier hs-var">nesBCur</span></a></span><span>
+</span><span id="line-48"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;currentEpochState&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; EpochState ledgerera -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">EpochState ledgerera
+</span><a href="#local-6989586621682508046"><span class="hs-identifier hs-var">nesEs</span></a></span><span>
+</span><span id="line-49"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;rewardUpdate&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; StrictMaybe PulsingRewUpdate -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">StrictMaybe PulsingRewUpdate
+</span><a href="#local-6989586621682508047"><span class="hs-identifier hs-var">nesRu</span></a></span><span>
+</span><span id="line-50"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;currentStakeDistribution&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; PoolDistr -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">NewEpochState ledgerera
+</span><a href="#local-6989586621682508040"><span class="hs-identifier hs-var">nes</span></a></span><span> </span><span class="annot"><span class="annottext">NewEpochState ledgerera
+-&gt; Getting PoolDistr (NewEpochState ledgerera) PoolDistr
+-&gt; PoolDistr
+forall s a. s -&gt; Getting a s a -&gt; a
+</span><span class="hs-operator hs-var">^.</span></span><span> </span><span class="annot"><span class="annottext">Getting PoolDistr (NewEpochState ledgerera) PoolDistr
+forall era r. Getting r (NewEpochState era) PoolDistr
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-shelley-1.21.1.0-8752cf2f9ad264f94a06a068466c67391efe0e4c25fa7e3f0b78a8e66da00886/share/doc/html/src/Cardano.Ledger.Shelley.LedgerState.Types.html#nesStakePoolDistrG"><span class="hs-identifier hs-var">L.nesStakePoolDistrG</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-51"></span><span>      </span><span class="hs-special">]</span><span>
+</span><span id="line-52"></span><span>
+</span><span id="line-53"></span><span class="hs-comment">-- TODO: upstream to cardano-ledger next to the ToJSON instance of QueryResultStakePoolState.</span><span>
+</span><span id="line-54"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621682507863"><span id="local-6989586621682508053"><span id="local-6989586621682508057"><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-api-1.17.1.0-ae1976f95ae7627b7f865b8240047d4866ed23b36745bf240e0bf5c69690fefc/share/doc/html/src/Cardano.Ledger.Api.State.Query.html#QueryResultStakePoolState"><span class="hs-identifier hs-type">L.QueryResultStakePoolState</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507863"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-55"></span><span>  </span><span id="local-6989586621682508131"><span class="annot"><span class="annottext">parseJSON :: Value -&gt; Parser (QueryResultStakePoolState era)
+</span><a href="#local-6989586621682508131"><span class="hs-identifier hs-var hs-var hs-var">parseJSON</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
+-&gt; (Object -&gt; Parser (QueryResultStakePoolState era))
+-&gt; Value
+-&gt; Parser (QueryResultStakePoolState era)
+forall a. String -&gt; (Object -&gt; Parser a) -&gt; Value -&gt; Parser a
+</span><span class="hs-identifier hs-var">withObject</span></span><span> </span><span class="annot"><span class="annottext">String
+</span><span class="hs-string">&quot;QueryResultStakePoolState&quot;</span></span><span> </span><span class="annot"><span class="annottext">((Object -&gt; Parser (QueryResultStakePoolState era))
+ -&gt; Value -&gt; Parser (QueryResultStakePoolState era))
+-&gt; (Object -&gt; Parser (QueryResultStakePoolState era))
+-&gt; Value
+-&gt; Parser (QueryResultStakePoolState era)
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621682508134"><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-56"></span><span>    </span><span class="annot"><span class="annottext">VRFVerKeyHash StakePoolVRF
+-&gt; StrictMaybe QueryResultBlsKeyState
+-&gt; Coin
+-&gt; Coin
+-&gt; UnitInterval
+-&gt; AccountId
+-&gt; Set (KeyHash Staking)
+-&gt; StrictSeq StakePoolRelay
+-&gt; StrictMaybe PoolMetadata
+-&gt; Coin
+-&gt; Int
+-&gt; StrictMaybe (Set (Credential Staking))
+-&gt; StrictMaybe EpochNo
+-&gt; StrictMaybe (StakePoolParams era)
+-&gt; QueryResultStakePoolState era
+forall era.
+VRFVerKeyHash StakePoolVRF
+-&gt; StrictMaybe QueryResultBlsKeyState
+-&gt; Coin
+-&gt; Coin
+-&gt; UnitInterval
+-&gt; AccountId
+-&gt; Set (KeyHash Staking)
+-&gt; StrictSeq StakePoolRelay
+-&gt; StrictMaybe PoolMetadata
+-&gt; Coin
+-&gt; Int
+-&gt; StrictMaybe (Set (Credential Staking))
+-&gt; StrictMaybe EpochNo
+-&gt; StrictMaybe (StakePoolParams era)
+-&gt; QueryResultStakePoolState era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-api-1.17.1.0-ae1976f95ae7627b7f865b8240047d4866ed23b36745bf240e0bf5c69690fefc/share/doc/html/src/Cardano.Ledger.Api.State.Query.html#QueryResultStakePoolState"><span class="hs-identifier hs-var">L.QueryResultStakePoolState</span></a></span><span>
+</span><span id="line-57"></span><span>      </span><span class="annot"><span class="annottext">(VRFVerKeyHash StakePoolVRF
+ -&gt; StrictMaybe QueryResultBlsKeyState
+ -&gt; Coin
+ -&gt; Coin
+ -&gt; UnitInterval
+ -&gt; AccountId
+ -&gt; Set (KeyHash Staking)
+ -&gt; StrictSeq StakePoolRelay
+ -&gt; StrictMaybe PoolMetadata
+ -&gt; Coin
+ -&gt; Int
+ -&gt; StrictMaybe (Set (Credential Staking))
+ -&gt; StrictMaybe EpochNo
+ -&gt; StrictMaybe (StakePoolParams era)
+ -&gt; QueryResultStakePoolState era)
+-&gt; Parser (VRFVerKeyHash StakePoolVRF)
+-&gt; Parser
+     (StrictMaybe QueryResultBlsKeyState
+      -&gt; Coin
+      -&gt; Coin
+      -&gt; UnitInterval
+      -&gt; AccountId
+      -&gt; Set (KeyHash Staking)
+      -&gt; StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (VRFVerKeyHash StakePoolVRF)
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;vrf&quot;</span></span><span>
+</span><span id="line-58"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (StrictMaybe QueryResultBlsKeyState
+   -&gt; Coin
+   -&gt; Coin
+   -&gt; UnitInterval
+   -&gt; AccountId
+   -&gt; Set (KeyHash Staking)
+   -&gt; StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (StrictMaybe QueryResultBlsKeyState)
+-&gt; Parser
+     (Coin
+      -&gt; Coin
+      -&gt; UnitInterval
+      -&gt; AccountId
+      -&gt; Set (KeyHash Staking)
+      -&gt; StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (StrictMaybe QueryResultBlsKeyState)
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;blsKey&quot;</span></span><span>
+</span><span id="line-59"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (Coin
+   -&gt; Coin
+   -&gt; UnitInterval
+   -&gt; AccountId
+   -&gt; Set (KeyHash Staking)
+   -&gt; StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser Coin
+-&gt; Parser
+     (Coin
+      -&gt; UnitInterval
+      -&gt; AccountId
+      -&gt; Set (KeyHash Staking)
+      -&gt; StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser Coin
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;pledge&quot;</span></span><span>
+</span><span id="line-60"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (Coin
+   -&gt; UnitInterval
+   -&gt; AccountId
+   -&gt; Set (KeyHash Staking)
+   -&gt; StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser Coin
+-&gt; Parser
+     (UnitInterval
+      -&gt; AccountId
+      -&gt; Set (KeyHash Staking)
+      -&gt; StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser Coin
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;cost&quot;</span></span><span>
+</span><span id="line-61"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (UnitInterval
+   -&gt; AccountId
+   -&gt; Set (KeyHash Staking)
+   -&gt; StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser UnitInterval
+-&gt; Parser
+     (AccountId
+      -&gt; Set (KeyHash Staking)
+      -&gt; StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser UnitInterval
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;margin&quot;</span></span><span>
+</span><span id="line-62"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (AccountId
+   -&gt; Set (KeyHash Staking)
+   -&gt; StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser AccountId
+-&gt; Parser
+     (Set (KeyHash Staking)
+      -&gt; StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser AccountId
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;accountId&quot;</span></span><span>
+</span><span id="line-63"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (Set (KeyHash Staking)
+   -&gt; StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (Set (KeyHash Staking))
+-&gt; Parser
+     (StrictSeq StakePoolRelay
+      -&gt; StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (Set (KeyHash Staking))
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;owners&quot;</span></span><span>
+</span><span id="line-64"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (StrictSeq StakePoolRelay
+   -&gt; StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (StrictSeq StakePoolRelay)
+-&gt; Parser
+     (StrictMaybe PoolMetadata
+      -&gt; Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (StrictSeq StakePoolRelay)
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;relays&quot;</span></span><span>
+</span><span id="line-65"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (StrictMaybe PoolMetadata
+   -&gt; Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (StrictMaybe PoolMetadata)
+-&gt; Parser
+     (Coin
+      -&gt; Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (StrictMaybe PoolMetadata)
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;metadata&quot;</span></span><span>
+</span><span id="line-66"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (Coin
+   -&gt; Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser Coin
+-&gt; Parser
+     (Int
+      -&gt; StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser Coin
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;deposit&quot;</span></span><span>
+</span><span id="line-67"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (Int
+   -&gt; StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser Int
+-&gt; Parser
+     (StrictMaybe (Set (Credential Staking))
+      -&gt; StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser Int
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;numDelegators&quot;</span></span><span>
+</span><span id="line-68"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (StrictMaybe (Set (Credential Staking))
+   -&gt; StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (StrictMaybe (Set (Credential Staking)))
+-&gt; Parser
+     (StrictMaybe EpochNo
+      -&gt; StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (StrictMaybe (Set (Credential Staking)))
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;delegators&quot;</span></span><span>
+</span><span id="line-69"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (StrictMaybe EpochNo
+   -&gt; StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (StrictMaybe EpochNo)
+-&gt; Parser
+     (StrictMaybe (StakePoolParams era)
+      -&gt; QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (StrictMaybe EpochNo)
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;retiring&quot;</span></span><span>
+</span><span id="line-70"></span><span>      </span><span class="annot"><span class="annottext">Parser
+  (StrictMaybe (StakePoolParams era)
+   -&gt; QueryResultStakePoolState era)
+-&gt; Parser (StrictMaybe (StakePoolParams era))
+-&gt; Parser (QueryResultStakePoolState era)
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508134"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (StrictMaybe (StakePoolParams era))
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;futureStakePoolParams&quot;</span></span><span>
+</span><span id="line-71"></span><span>
+</span><span id="line-72"></span><span class="hs-comment">-- TODO: upstream to cardano-ledger next to the ToJSON instance of QueryResultBlsKeyState.</span><span>
+</span><span id="line-73"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621682508140"><span id="local-6989586621682508143"><span class="annot"><span class="hs-identifier hs-type">FromJSON</span></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-api-1.17.1.0-ae1976f95ae7627b7f865b8240047d4866ed23b36745bf240e0bf5c69690fefc/share/doc/html/src/Cardano.Ledger.Api.State.Query.html#QueryResultBlsKeyState"><span class="hs-identifier hs-type">L.QueryResultBlsKeyState</span></a></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-74"></span><span>  </span><span id="local-6989586621682508153"><span class="annot"><span class="annottext">parseJSON :: Value -&gt; Parser QueryResultBlsKeyState
+</span><span class="hs-identifier hs-var hs-var hs-var">parseJSON</span></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String
+-&gt; (Object -&gt; Parser QueryResultBlsKeyState)
+-&gt; Value
+-&gt; Parser QueryResultBlsKeyState
+forall a. String -&gt; (Object -&gt; Parser a) -&gt; Value -&gt; Parser a
+</span><span class="hs-identifier hs-var">withObject</span></span><span> </span><span class="annot"><span class="annottext">String
+</span><span class="hs-string">&quot;QueryResultBlsKeyState&quot;</span></span><span> </span><span class="annot"><span class="annottext">((Object -&gt; Parser QueryResultBlsKeyState)
+ -&gt; Value -&gt; Parser QueryResultBlsKeyState)
+-&gt; (Object -&gt; Parser QueryResultBlsKeyState)
+-&gt; Value
+-&gt; Parser QueryResultBlsKeyState
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621682508154"><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508154"><span class="hs-identifier hs-var">o</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span>
+</span><span id="line-75"></span><span>    </span><span class="annot"><span class="annottext">LeiosVerificationKey ProvenPossession
+-&gt; EpochNo -&gt; QueryResultBlsKeyState
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-api-1.17.1.0-ae1976f95ae7627b7f865b8240047d4866ed23b36745bf240e0bf5c69690fefc/share/doc/html/src/Cardano.Ledger.Api.State.Query.html#QueryResultBlsKeyState"><span class="hs-identifier hs-var">L.QueryResultBlsKeyState</span></a></span><span>
+</span><span id="line-76"></span><span>      </span><span class="annot"><span class="annottext">(LeiosVerificationKey ProvenPossession
+ -&gt; EpochNo -&gt; QueryResultBlsKeyState)
+-&gt; Parser (LeiosVerificationKey ProvenPossession)
+-&gt; Parser (EpochNo -&gt; QueryResultBlsKeyState)
+forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508154"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser (LeiosVerificationKey ProvenPossession)
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;key&quot;</span></span><span>
+</span><span id="line-77"></span><span>      </span><span class="annot"><span class="annottext">Parser (EpochNo -&gt; QueryResultBlsKeyState)
+-&gt; Parser EpochNo -&gt; Parser QueryResultBlsKeyState
+forall a b. Parser (a -&gt; b) -&gt; Parser a -&gt; Parser b
+forall (f :: * -&gt; *) a b. Applicative f =&gt; f (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%2A%3E"><span class="hs-operator hs-var">&lt;*&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Object
+</span><a href="#local-6989586621682508154"><span class="hs-identifier hs-var">o</span></a></span><span> </span><span class="annot"><span class="annottext">Object -&gt; Key -&gt; Parser EpochNo
+forall a. FromJSON a =&gt; Object -&gt; Key -&gt; Parser a
+</span><span class="hs-operator hs-var">.:</span></span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;registeredIn&quot;</span></span><span>
+</span><span id="line-78"></span><span>
+</span><span id="line-79"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621682508158"><span id="local-6989586621682508162"><span id="local-6989586621682508165"><span id="local-6989586621682508168"><span class="annot"><span class="hs-identifier hs-type">ToJSON</span></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Plutus.Internal.ScriptData.html#HashableScriptData"><span class="hs-identifier hs-type">HashableScriptData</span></a></span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-80"></span><span>  </span><span id="local-6989586621682508180"><span class="annot"><span class="annottext">toJSON :: HashableScriptData -&gt; Value
+</span><span class="hs-identifier hs-var hs-var hs-var">toJSON</span></span></span><span> </span><span id="local-6989586621682508181"><span class="annot"><span class="annottext">HashableScriptData
+</span><a href="#local-6989586621682508181"><span class="hs-identifier hs-var">hsd</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-81"></span><span>    </span><span class="annot"><span class="annottext">[(Key, Value)] -&gt; Value
+</span><span class="hs-identifier hs-var">object</span></span><span>
+</span><span id="line-82"></span><span>      </span><span class="hs-special">[</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;hash&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; Hash ScriptData -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">HashableScriptData -&gt; Hash ScriptData
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Plutus.Internal.ScriptData.html#hashScriptDataBytes"><span class="hs-identifier hs-var">hashScriptDataBytes</span></a></span><span> </span><span class="annot"><span class="annottext">HashableScriptData
+</span><a href="#local-6989586621682508181"><span class="hs-identifier hs-var">hsd</span></a></span><span>
+</span><span id="line-83"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Key
+</span><span class="hs-string">&quot;json&quot;</span></span><span> </span><span class="annot"><span class="annottext">Key -&gt; Value -&gt; (Key, Value)
+forall v. ToJSON v =&gt; Key -&gt; v -&gt; (Key, Value)
+forall e kv v. (KeyValue e kv, ToJSON v) =&gt; Key -&gt; v -&gt; kv
+</span><span class="hs-operator hs-var">.=</span></span><span> </span><span class="annot"><span class="annottext">HashableScriptData -&gt; Value
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Plutus.Internal.ScriptData.html#scriptDataToJsonDetailedSchema"><span class="hs-identifier hs-var">scriptDataToJsonDetailedSchema</span></a></span><span> </span><span class="annot"><span class="annottext">HashableScriptData
+</span><a href="#local-6989586621682508181"><span class="hs-identifier hs-var">hsd</span></a></span><span>
+</span><span id="line-84"></span><span>      </span><span class="hs-special">]</span><span>
+</span><span id="line-85"></span><span>
+</span><span id="line-86"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-byron-1.3.0.1-7246e0aefbec4a33c0ddd31e331618d173404f4914c36d308acd062738daf679/share/doc/html/src/Cardano.Chain.Genesis.Data.html#GenesisDataError"><span class="hs-identifier hs-type">Byron.GenesisDataError</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-87"></span><span>  </span><span id="local-6989586621682508188"><span class="annot"><span class="annottext">prettyError :: forall ann. GenesisDataError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">GenesisDataError -&gt; Doc ann
+forall a ann. Show a =&gt; a -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Pretty.html#pshow"><span class="hs-identifier hs-var">pshow</span></a></span><span>
+</span><span id="line-88"></span><span>
+</span><span id="line-89"></span><span class="hs-comment">-- TODO: Convert readVerificationKeySource to use CIO. We can then</span><span>
+</span><span id="line-90"></span><span class="hs-comment">-- remove this instance</span><span>
+</span><span id="line-91"></span><span class="hs-keyword">instance</span><span>
+</span><span id="line-92"></span><span>  </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span>
+</span><span id="line-93"></span><span>    </span><span class="hs-special">(</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Either.html#Either"><span class="hs-identifier hs-type">Either</span></a></span><span>
+</span><span id="line-94"></span><span>        </span><span class="hs-special">(</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#FileError"><span class="hs-identifier hs-type">FileError</span></a></span><span>
+</span><span id="line-95"></span><span>            </span><span class="annot"><a href="Cardano.CLI.Type.Error.ScriptDecodeError.html#ScriptDecodeError"><span class="hs-identifier hs-type">ScriptDecodeError</span></a></span><span>
+</span><span id="line-96"></span><span>        </span><span class="hs-special">)</span><span>
+</span><span id="line-97"></span><span>        </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#FileError"><span class="hs-identifier hs-type">FileError</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Serialise.DeserialiseAnyOf.html#InputDecodeError"><span class="hs-identifier hs-type">InputDecodeError</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-98"></span><span>    </span><span class="hs-special">)</span><span>
+</span><span id="line-99"></span><span>  </span><span class="hs-keyword">where</span><span>
+</span><span id="line-100"></span><span>  </span><span id="local-6989586621682508198"><span class="annot"><span class="annottext">prettyError :: forall ann.
+Either (FileError ScriptDecodeError) (FileError InputDecodeError)
+-&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
+</span><span id="line-101"></span><span>    </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Either.html#Left"><span class="hs-identifier hs-type">Left</span></a></span><span> </span><span id="local-6989586621682508199"><span class="annot"><span class="annottext">FileError ScriptDecodeError
+</span><a href="#local-6989586621682508199"><span class="hs-identifier hs-var">e</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">FileError ScriptDecodeError -&gt; Doc ann
+forall e ann. Error e =&gt; e -&gt; Doc ann
+forall ann. FileError ScriptDecodeError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var">prettyError</span></a></span><span> </span><span class="annot"><span class="annottext">FileError ScriptDecodeError
+</span><a href="#local-6989586621682508199"><span class="hs-identifier hs-var">e</span></a></span><span>
+</span><span id="line-102"></span><span>    </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Either.html#Right"><span class="hs-identifier hs-type">Right</span></a></span><span> </span><span id="local-6989586621682508200"><span class="annot"><span class="annottext">FileError InputDecodeError
+</span><a href="#local-6989586621682508200"><span class="hs-identifier hs-var">e</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">FileError InputDecodeError -&gt; Doc ann
+forall e ann. Error e =&gt; e -&gt; Doc ann
+forall ann. FileError InputDecodeError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var">prettyError</span></a></span><span> </span><span class="annot"><span class="annottext">FileError InputDecodeError
+</span><a href="#local-6989586621682508200"><span class="hs-identifier hs-var">e</span></a></span><span>
+</span><span id="line-103"></span><span>
+</span><span id="line-104"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#String"><span class="hs-identifier hs-type">String</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-105"></span><span>  </span><span id="local-6989586621682508207"><span class="annot"><span class="annottext">prettyError :: forall ann. String -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">String -&gt; Doc ann
+forall ann. String -&gt; Doc ann
+forall a ann. Pretty a =&gt; a -&gt; Doc ann
+</span><span class="hs-identifier hs-var">pretty</span></span><span>
+</span><span id="line-106"></span><span>
+</span><span id="line-107"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/text-2.1.3-inplace/src/Data.Text.Internal.html#Text"><span class="hs-identifier hs-type">Text</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-108"></span><span>  </span><span id="local-6989586621682508213"><span class="annot"><span class="annottext">prettyError :: forall ann. Text -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Text -&gt; Doc ann
+forall ann. Text -&gt; Doc ann
+forall a ann. Pretty a =&gt; a -&gt; Doc ann
+</span><span class="hs-identifier hs-var">pretty</span></span><span>
+</span><span id="line-109"></span><span>
+</span><span id="line-110"></span><span class="hs-keyword">instance</span><span> </span><span id="local-6989586621682507925"><span id="local-6989586621682508226"><span id="local-6989586621682508233"><span id="local-6989586621682508240"><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Typeable.Internal.html#Typeable"><span class="hs-identifier hs-type">Typeable</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507925"><span class="hs-identifier hs-type">e</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Show.html#Show"><span class="hs-identifier hs-type">Show</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507925"><span class="hs-identifier hs-type">e</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507925"><span class="hs-identifier hs-type">e</span></a></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Exception.Type.html#Exception"><span class="hs-identifier hs-type">Exception</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#FileError"><span class="hs-identifier hs-type">FileError</span></a></span><span> </span><span class="annot"><a href="#local-6989586621682507925"><span class="hs-identifier hs-type">e</span></a></span><span class="hs-special">)</span></span></span></span></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-111"></span><span>  </span><span id="local-6989586621682508248"><span class="annot"><span class="annottext">displayException :: FileError e -&gt; String
+</span><a href="#local-6989586621682508248"><span class="hs-identifier hs-var hs-var hs-var">displayException</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">FileError e -&gt; String
+forall a. Error a =&gt; a -&gt; String
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#displayError"><span class="hs-identifier hs-var">displayError</span></a></span><span>
+</span><span id="line-112"></span><span>
+</span><span id="line-113"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="hs-special">[</span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Word.html#Word64"><span class="hs-identifier hs-type">Word64</span></a></span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Tx.Internal.TxMetadata.html#TxMetadataRangeError"><span class="hs-identifier hs-type">TxMetadataRangeError</span></a></span><span class="hs-special">)</span><span class="hs-special">]</span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-114"></span><span>  </span><span id="local-6989586621682508271"><span class="annot"><span class="annottext">prettyError :: forall ann. [(Word64, TxMetadataRangeError)] -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span id="local-6989586621682508272"><span class="annot"><span class="annottext">[(Word64, TxMetadataRangeError)]
+</span><a href="#local-6989586621682508272"><span class="hs-identifier hs-var">errs</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-115"></span><span>    </span><span class="annot"><span class="annottext">[Doc ann] -&gt; Doc ann
+forall a. Monoid a =&gt; [a] -&gt; a
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#mconcat"><span class="hs-identifier hs-var">mconcat</span></a></span><span>
+</span><span id="line-116"></span><span>      </span><span class="hs-special">[</span><span> </span><span class="annot"><span class="annottext">Doc ann
+</span><span class="hs-string">&quot;Error validating transaction metadata at: &quot;</span></span><span> </span><span class="annot"><span class="annottext">Doc ann -&gt; Doc ann -&gt; Doc ann
+forall a. Semigroup a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Doc ann
+</span><span class="hs-string">&quot;\n&quot;</span></span><span>
+</span><span id="line-117"></span><span>      </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">[Doc ann] -&gt; Doc ann
+forall a. Monoid a =&gt; [a] -&gt; a
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#mconcat"><span class="hs-identifier hs-var">mconcat</span></a></span><span> </span><span class="annot"><span class="annottext">([Doc ann] -&gt; Doc ann) -&gt; [Doc ann] -&gt; Doc ann
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-118"></span><span>          </span><span class="annot"><span class="annottext">Doc ann -&gt; [Doc ann] -&gt; [Doc ann]
+forall a. a -&gt; [a] -&gt; [a]
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.OldList.html#intersperse"><span class="hs-identifier hs-var">List.intersperse</span></a></span><span>
+</span><span id="line-119"></span><span>            </span><span class="annot"><span class="annottext">Doc ann
+</span><span class="hs-string">&quot;\n&quot;</span></span><span>
+</span><span id="line-120"></span><span>            </span><span class="hs-special">[</span><span> </span><span class="annot"><span class="annottext">Doc ann
+</span><span class="hs-string">&quot;key &quot;</span></span><span> </span><span class="annot"><span class="annottext">Doc ann -&gt; Doc ann -&gt; Doc ann
+forall a. Semigroup a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Word64 -&gt; Doc ann
+forall a ann. Show a =&gt; a -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Pretty.html#pshow"><span class="hs-identifier hs-var">pshow</span></a></span><span> </span><span class="annot"><span class="annottext">Word64
+</span><a href="#local-6989586621682508274"><span class="hs-identifier hs-var">k</span></a></span><span> </span><span class="annot"><span class="annottext">Doc ann -&gt; Doc ann -&gt; Doc ann
+forall a. Semigroup a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">Doc ann
+</span><span class="hs-string">&quot;:&quot;</span></span><span> </span><span class="annot"><span class="annottext">Doc ann -&gt; Doc ann -&gt; Doc ann
+forall a. Semigroup a =&gt; a -&gt; a -&gt; a
+</span><a href="file:///nix/store/1lc648jsw6d827bczanfk60ff6sgn0dg-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%3C%3E"><span class="hs-operator hs-var">&lt;&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">TxMetadataRangeError -&gt; Doc ann
+forall e ann. Error e =&gt; e -&gt; Doc ann
+forall ann. TxMetadataRangeError -&gt; Doc ann
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Error.html#prettyError"><span class="hs-identifier hs-var">prettyError</span></a></span><span> </span><span class="annot"><span class="annottext">TxMetadataRangeError
+</span><a href="#local-6989586621682508275"><span class="hs-identifier hs-var">valErr</span></a></span><span>
+</span><span id="line-121"></span><span>            </span><span class="hs-glyph">|</span><span> </span><span class="hs-special">(</span><span id="local-6989586621682508274"><span class="annot"><span class="annottext">Word64
+</span><a href="#local-6989586621682508274"><span class="hs-identifier hs-var">k</span></a></span></span><span class="hs-special">,</span><span> </span><span id="local-6989586621682508275"><span class="annot"><span class="annottext">TxMetadataRangeError
+</span><a href="#local-6989586621682508275"><span class="hs-identifier hs-var">valErr</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">[(Word64, TxMetadataRangeError)]
+</span><a href="#local-6989586621682508272"><span class="hs-identifier hs-var">errs</span></a></span><span>
+</span><span id="line-122"></span><span>            </span><span class="hs-special">]</span><span>
+</span><span id="line-123"></span><span>      </span><span class="hs-special">]</span><span>
+</span><span id="line-124"></span><span>
+</span><span id="line-125"></span><span class="hs-comment">-- Move to cardano-api</span><span>
+</span><span id="line-126"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Era.Internal.Eon.Convert.html#Convert"><span class="hs-identifier hs-type">Convert</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Experimental.Era.html#Era"><span class="hs-identifier hs-type">Era</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Era.Internal.Eon.AllegraEraOnwards.html#AllegraEraOnwards"><span class="hs-identifier hs-type">AllegraEraOnwards</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-127"></span><span>  </span><span id="local-6989586621682508279"><span class="annot"><span class="annottext">convert :: forall era. Era era -&gt; AllegraEraOnwards era
+</span><a href="#local-6989586621682508279"><span class="hs-identifier hs-var hs-var hs-var">convert</span></a></span></span><span> </span><span class="annot"><span class="annottext">Era era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Experimental.Era.html#ConwayEra"><span class="hs-identifier hs-var">Exp.ConwayEra</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">AllegraEraOnwards era
+AllegraEraOnwards ConwayEra
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Era.Internal.Eon.AllegraEraOnwards.html#AllegraEraOnwardsConway"><span class="hs-identifier hs-var">AllegraEraOnwardsConway</span></a></span><span>
+</span><span id="line-128"></span><span>  </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Era.Internal.Eon.Convert.html#convert"><span class="hs-identifier hs-var">convert</span></a></span><span> </span><span class="annot"><span class="annottext">Era era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Experimental.Era.html#DijkstraEra"><span class="hs-identifier hs-var">Exp.DijkstraEra</span></a></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">AllegraEraOnwards era
+AllegraEraOnwards DijkstraEra
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-12.0.0.0-4fc89a795e5576edf369af39d15ae879b19296248856398deca8adcb9edbd0a1/share/doc/html/src/Cardano.Api.Era.Internal.Eon.AllegraEraOnwards.html#AllegraEraOnwardsDijkstra"><span class="hs-identifier hs-var">AllegraEraOnwardsDijkstra</span></a></span><span>
+</span><span id="line-129"></span></pre></body></html>
