@@ -1,0 +1,5 @@
+project: cardano-cli
+pr: 1533
+kind:
+  - documentation
+description: Correct the release date and the cardano-cli and cardano-api versions in the changelog for cardano-cli 12.0.0.0.
