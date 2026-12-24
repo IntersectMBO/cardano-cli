@@ -1,0 +1,5 @@
+description: Yes, I cut a release
+kind:
+- release
+pr: 1531
+project: cardano-cli
