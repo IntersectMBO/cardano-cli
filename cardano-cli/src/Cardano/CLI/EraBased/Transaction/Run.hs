@@ -281,13 +281,15 @@ runTransactionBuildCmd
         certsToQuery = (fst <$> certsAndMaybeScriptWits) ++ subTxCertificates
 
     -- Acquire once so address registration, balancing, the treasury value, and
-    -- script-cost output use the same ledger state. Include certificates when querying deposits.
+    -- script-cost output use the same ledger state.
+    -- Query deposits and pool state for certificates in the top-level
+    -- transaction and its sub-transactions so we can balance the transaction correctly.
     ( balances
       , ( txEraUtxo
           , protocolParameters
           , eraHistory
           , systemStart
-          , stakePools
+          , poolState
           , stakeDelegDeposits
           , _
           , featuredCurrentTreasuryValueM
@@ -336,7 +338,7 @@ runTransactionBuildCmd
         protocolParameters
         eraHistory
         systemStart
-        stakePools
+        (obtainCommonConstraints currentEra poolState)
         stakeDelegDeposits
         mScriptValidity
         txinsAndMaybeScriptWits
@@ -1046,7 +1048,8 @@ runTxBuild
   -> LedgerProtocolParameters era
   -> EraHistory
   -> SystemStart
-  -> Set PoolId
+  -> L.PState (Exp.LedgerEra era)
+  -- ^ Active and pending parameters for pools registered or updated in the transaction.
   -> Map.Map StakeCredential Lovelace
   -- ^ Deposit refunds for the transaction's certificates
   -> Maybe ScriptValidity
@@ -1098,7 +1101,7 @@ runTxBuild
   pparams
   eraHistory
   systemStart
-  stakePools
+  poolState
   stakeDelegDeposits
   mScriptValidity
   inputsAndMaybeScriptWits
@@ -1173,7 +1176,7 @@ runTxBuild
             systemStart
             (toLedgerEpochInfo eraHistory)
             (Exp.obtainCommonConstraints (Exp.useEra @era) $ unLedgerProtocolParameters pparams)
-            stakePools
+            poolState
             stakeDelegDeposits
             (obtainCommonConstraints (Exp.useEra @era) ledgerUTxO)
             txBodyContent
