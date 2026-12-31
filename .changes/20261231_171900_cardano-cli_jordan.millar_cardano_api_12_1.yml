@@ -1,0 +1,5 @@
+project: cardano-cli
+pr: 1535
+kind:
+  - bugfix
+description: Build against `cardano-api` 12.1. `transaction build` uses active and pending pool parameters to calculate witness fees and accounts for native script signatures. Haskell callers of `runTxBuild` must pass the `PState` returned by `queryStateForBalancedTx` in place of `Set PoolId`.

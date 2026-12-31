@@ -14,7 +14,7 @@ repository cardano-haskell-packages
 -- you need to run if you change them
 index-state:
   , hackage.haskell.org 2026-12-21T01:17:10Z
-  , cardano-haskell-packages 2026-12-24T01:59:32Z
+  , cardano-haskell-packages 2026-12-31T13:00:23Z
 
 packages:
   cardano-cli

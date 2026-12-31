@@ -16,6 +16,7 @@ import Cardano.CLI.Type.Common (TxOutChangeAddress (..))
 import Cardano.CLI.Type.Error.TxCmdError (TxCmdError (..))
 import Cardano.Ledger.Coin qualified as L
 import Cardano.Ledger.Core qualified as L
+import Cardano.Ledger.State qualified as L (mkStakePoolState)
 
 import RIO (runRIO)
 
@@ -23,6 +24,7 @@ import Control.Exception (try)
 import Control.Monad (forM_)
 import Data.Aeson qualified as Aeson
 import Data.ByteString.Base16 qualified as Base16
+import Data.Default (def)
 import Data.Foldable (toList)
 import Data.List (isInfixOf)
 import Data.Map qualified as Map
@@ -234,7 +236,7 @@ hprop_conway_calculate_plutus_script_cost_offline =
     steps <- H.evalMaybe $ executionUnits ^? Aeson.key "steps" . Aeson._Number
     steps === 64100
 
--- Balancing must use the caller's UTxO and deposit query results without
+-- Balancing must use the caller's UTxO, pool state and deposit refunds without
 -- opening another node connection. Treasury inclusion remains optional.
 hprop_transaction_build_uses_supplied_state :: Property
 hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
@@ -255,10 +257,19 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
       stakeCredential = StakeCredentialByKey $ verificationKeyHash $ getVerificationKey stakeKey
       deposit = L.Coin 2000000
       certificate = Exp.makeStakeAddressUnregistrationCertificate @ConwayEra stakeCredential deposit
+      -- The inputs cannot cover a second pool deposit. Re-registering this pool must succeed.
+      poolParams = def
+      poolState =
+        def
+          { L.psStakePools =
+              Map.singleton (L.sppId poolParams) $
+                L.mkStakePoolState (EpochNo 0) L.SNothing mempty mempty L.SNothing poolParams
+          }
       params =
         (L.PParams L.emptyPParamsIdentity :: L.PParams (Exp.LedgerEra ConwayEra))
           & L.ppProtocolVersionL .~ L.ProtVer (L.eraProtVerLow @(Exp.LedgerEra ConwayEra)) 0
           & L.ppMaxTxSizeL .~ 16384
+          & L.ppPoolDepositL .~ L.Coin 500000000
           & L.ppTxFeePerByteL .~ L.CoinPerByte (L.CompactCoin 44)
           & L.ppTxFeeFixedL .~ 155381
       utxo amount =
@@ -274,7 +285,7 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
             (LedgerProtocolParameters params)
             eraHistory
             (SystemStart $ Time.posixSecondsToUTCTime 0)
-            mempty
+            poolState
             deposits
             Nothing
             [(input, Exp.AnyKeyWitnessPlaceholder)]
@@ -287,7 +298,9 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
             (mempty, [])
             Nothing
             (TxValidityUpperBound ShelleyBasedEraConway Nothing)
-            [(certificate, Exp.AnyKeyWitnessPlaceholder)]
+            [ (certificate, Exp.AnyKeyWitnessPlaceholder)
+            , (Exp.makeStakePoolRegistrationCertificate poolParams, Exp.AnyKeyWitnessPlaceholder)
+            ]
             []
             []
             []
@@ -295,7 +308,7 @@ hprop_transaction_build_uses_supplied_state = watchdogProp . propertyOnce $ do
             (ConwayRequiredSigners [])
             TxAuxScriptsNone
             TxMetadataNone
-            (Just 2)
+            Nothing
             []
             []
             (TxCurrentTreasuryValue <$> treasury)

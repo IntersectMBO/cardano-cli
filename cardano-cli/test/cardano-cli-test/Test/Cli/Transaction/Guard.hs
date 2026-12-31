@@ -414,8 +414,7 @@ hprop_top_level_guard_build_estimate = watchdogProp . propertyOnce $ H.moduleWor
     (L.unRedeemers $ largerBudget ^. L.witsTxL . L.rdmrsTxWitsL)
     === Just (datum, toAlonzoExUnits $ ExecutionUnits 6 8)
 
--- Like ordinary native reference scripts, reference guards use the explicit
--- witness override to account for signatures inside the referenced script.
+-- The guard requires three signatures. Overriding the count to four must increase the fee.
 hprop_top_level_native_reference_guard_witness_override :: Property
 hprop_top_level_native_reference_guard_witness_override = watchdogProp . propertyOnce $ do
   keys <- H.evalIO $ replicateM 3 $ generateSigningKey AsPaymentKey
@@ -458,19 +457,25 @@ hprop_top_level_native_reference_guard_witness_override = watchdogProp . propert
           & Exp.setTxInsReference (Exp.TxInsReference [reference] Set.empty)
           & Exp.setTxGuards guards
           & Exp.setTxProtocolParams params
-  (Exp.UnsignedTx tx, balanced) <-
-    H.evalEither $
-      Exp.makeTransactionBodyAutoBalance
-        systemStart
-        epochInfo
-        params
-        mempty
-        mempty
-        utxo
-        body
-        address
-        (Just 3)
-  H.assert $ tx ^. L.bodyTxL . L.feeTxBodyL >= L.calcMinFeeTx utxo params def tx 3
-  tx ^. L.witsTxL . L.scriptTxWitsL === mempty
-  tx ^. L.bodyTxL . L.referenceInputsTxBodyL === Set.singleton (toShelleyTxIn reference)
-  Exp.txGuards balanced === guards
+      balanceFee override expectedWitnesses = do
+        (Exp.UnsignedTx tx, balanced) <-
+          H.evalEither $
+            Exp.makeTransactionBodyAutoBalance
+              systemStart
+              epochInfo
+              params
+              def
+              mempty
+              utxo
+              body
+              address
+              override
+        let fee = tx ^. L.bodyTxL . L.feeTxBodyL
+        H.assert $ fee >= L.calcMinFeeTx utxo params def tx expectedWitnesses
+        tx ^. L.witsTxL . L.scriptTxWitsL === mempty
+        tx ^. L.bodyTxL . L.referenceInputsTxBodyL === Set.singleton (toShelleyTxIn reference)
+        Exp.txGuards balanced === guards
+        pure fee
+  inferredFee <- balanceFee Nothing 3
+  overriddenFee <- balanceFee (Just 4) 4
+  H.assert $ overriddenFee > inferredFee

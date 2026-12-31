@@ -27,6 +27,7 @@ import Control.Monad.Trans.Resource (ResourceT, runResourceT)
 import Data.Aeson qualified as Aeson
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BSC
+import Data.Default (def)
 import Data.Foldable (toList)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
@@ -2120,7 +2121,7 @@ balanceSignedSubTransactions signedSubTransactions topLevelInput address inputsA
           (SystemStart $ posixSecondsToUTCTime 0)
           (LedgerEpochInfo $ Slotting.fixedEpochInfo (Slotting.EpochSize 100) (Slotting.mkSlotLength 1_000))
           params
-          mempty
+          def
           mempty
           (L.UTxO utxo)
           content
